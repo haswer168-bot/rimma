@@ -65,7 +65,7 @@ const Ext = {
   // Берём только то, что похоже на сам клип: название и артист совпали, длина песенная, не кавер и не караоке
   best(t, found) {
     const w = this.plain(t.title).split(' ').filter(Boolean), a = this.plain(t.artist).split(' ').filter(x => x.length > 1), own = this.plain(t.title + ' ' + t.artist), no = /караоке|karaoke|кавер|\bcover|ремикс|remix|минусовк|реакци|\breaction|урок|разбор|\bslowed|speed ?up|\bsped\b|\d час|\bhours?\b|концерт|\blive\b|пароди/;
-    return found.find(v => { const x = this.plain(v.title), s = ` ${x} ${this.plain(v.artist)} `; return w.length && w.every(k => s.includes(` ${k} `)) && a.some(k => s.includes(` ${k} `)) && (!v.duration || v.duration > 80 && v.duration < 600) && (!no.test(v.title.toLowerCase()) || no.test(own)); });
+    return found.find(v => { const x = this.plain(v.title), s = ` ${x} ${this.plain(v.artist)} `; return w.length && w.every(k => s.includes(` ${k} `)) && a.some(k => s.includes(` ${k} `)) && (!v.duration || v.duration > 80 && v.duration < 600 || t.kind === 'song' && t.duration && Math.abs(v.duration - t.duration) < 8) && (!no.test(v.title.toLowerCase()) || no.test(own)); });
   },
   // Найденные клипы помним 25 дней, чтобы не тратить лимит на одни и те же песни
   async clip(t) {

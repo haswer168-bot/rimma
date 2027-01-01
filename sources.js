@@ -36,11 +36,15 @@ const Sources = {
     hosts: ['https://api.audius.co', 'https://discoveryprovider.audius.co'],
     async search(q) {
       const d = await firstOf(this.hosts, async h => ({ h, r: await getJSON(`${h}/v1/tracks/${q ? 'search' : 'trending'}?${Q(q ? { query: q, limit: 40, app_name: 'RIMMA' } : { time: 'week', limit: 40, app_name: 'RIMMA' })}`) }));
-      return { tracks: (d.r.data || []).filter(t => t.is_streamable !== false && !t.is_delete).map(t => ({
+      return { tracks: this.map(d) };
+    },
+    async top(genre) { return this.map(await firstOf(this.hosts, async h => ({ h, r: await getJSON(`${h}/v1/tracks/trending?${Q({ genre, time: 'month', limit: 40, app_name: 'RIMMA' })}`) }))); },
+    map(d) {
+      return (d.r.data || []).filter(t => t.is_streamable !== false && !t.is_delete).map(t => ({
         id: 'au:' + t.id, kind: 'audius', title: t.title, artist: t.user?.name || '', album: '', duration: t.duration || 0,
         url: `${d.h}/v1/tracks/${encodeURIComponent(t.id)}/stream?app_name=RIMMA`, art: https(t.artwork?.['480x480'] || t.artwork?.['150x150']),
         page: t.permalink ? 'https://audius.co' + t.permalink : '', canSave: !!(t.is_downloadable ?? t.downloadable),
-      })) };
+      }));
     },
   },
   archive: {
@@ -134,7 +138,7 @@ const Hits = {
     return Sources.radio.pick(d, hls).slice(0, 24);
   },
 };
-const KIND = { yt: 'YouTube', artist: 'Исполнитель', ext: 'Плеер сервиса', hit: 'Отрывок 30 секунд, предоставлен iTunes', file: 'Мой файл', audius: 'Audius', archive: 'Internet Archive', radio: 'Радио', podcast: 'Подкаст', jamendo: 'Jamendo', link: 'По ссылке', demo: 'Демо' };
+const KIND = { yt: 'YouTube', song: 'Песня', artist: 'Исполнитель', ext: 'Плеер сервиса', hit: 'Отрывок 30 секунд, предоставлен iTunes', file: 'Мой файл', audius: 'Audius', archive: 'Internet Archive', radio: 'Радио', podcast: 'Подкаст', jamendo: 'Jamendo', link: 'По ссылке', demo: 'Демо' };
 
 // Три коротких демо-трека синтезируются прямо в браузере, чтобы было что послушать до загрузки своих файлов
 async function makeDemos() {

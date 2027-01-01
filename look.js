@@ -2,13 +2,13 @@
 // Оформление: всё, что можно поменять во внешнем виде. Один объект Look.v, apply() раскладывает его в CSS-переменные.
 
 const Look = {
-  base: { style: 'matte', mode: 'auto', pal: 'rimma', deck: '#ff93a8', act: '#1f3bd6', label: '#2442e0', bg: 'plain', dim: 30, soft: 60, move: false, dens: 55, blur: 14, lens: true, vinyl: 'black', vcol: '#3a1d5c', groove: 100, name: 'RIMMA', head: 'dela', size: 100, round: 100, tabs: true, start: 'auto', order: ['mine', 'chart', 'ext', 'radio', 'fresh'], hide: [], mt: 0 },
+  base: { style: 'matte', mode: 'auto', pal: 'rimma', deck: '#ff93a8', act: '#1f3bd6', label: '#2442e0', bg: 'plain', dim: 30, soft: 60, move: false, dens: 55, blur: 14, lens: true, vinyl: 'black', vcol: '#3a1d5c', groove: 100, name: 'RIMMA', head: 'dela', size: 100, round: 100, tabs: true, start: 'auto', order: ['mixes', 'mine', 'albums', 'chart', 'ext', 'radio', 'fresh'], hide: [], mt: 0 },
   // корпус днём и ночью, акцент днём и ночью, яблоко пластинки
   pals: {
     rimma: ['Малина', '#ff93a8', '#671a38', '#1f3bd6', '#ff9db1', '#2442e0'], sea: ['Море', '#86d3e0', '#0d4555', '#0b5a70', '#8fe0ef', '#e85f2c'], tangerine: ['Мандарин', '#ffb26b', '#67330b', '#9c3600', '#ffc592', '#17386b'], mint: ['Мята', '#a0dfc2', '#124a3a', '#0b6447', '#a8ecd0', '#a02c6d'],
     lilac: ['Сирень', '#cbb8ff', '#3b2a6b', '#5527c9', '#d6c6ff', '#d84a2f'], lemon: ['Лимон', '#ffe16b', '#574600', '#5e4a00', '#ffe893', '#1f3bd6'], cherry: ['Вишня', '#e2506b', '#5c0c20', '#a1122f', '#ff97a8', '#123c3a'], graphite: ['Графит', '#d3d5db', '#2b2d34', '#16181d', '#eceef3', '#d22f27'],
   },
-  parts: { mine: 'Твои артисты', chart: 'Чарт iTunes', ext: 'Из других сервисов', radio: 'Хит-радио', fresh: 'Новые имена' },
+  parts: { mixes: 'Собрано для тебя', mine: 'Твои артисты', albums: 'Альбомы твоих артистов', chart: 'Чарт iTunes', ext: 'Из других сервисов', radio: 'Хит-радио', fresh: 'Новые имена' },
   heads: { dela: ['Плотный', 'Dela,Golos,sans-serif', 400], golos: ['Спокойный', 'Golos,system-ui,sans-serif', 800], round: ['Круглый', 'ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Golos,sans-serif', 700], serif: ['С засечками', 'ui-serif,Georgia,"Times New Roman",serif', 700] },
   saved: [], cover: '',
 
@@ -88,7 +88,7 @@ const Look = {
     const b = this.base, r = { ...b }, num = (k, lo, hi) => { const n = Math.round(+o[k]); if (n >= lo && n <= hi) r[k] = n; }, one = (k, l) => { if (l.includes(o[k])) r[k] = o[k]; }, hex = k => { if (/^#[0-9a-f]{6}$/i.test(o[k])) r[k] = o[k].toLowerCase(); }; if (!o || typeof o !== 'object') return r;
     one('style', ['matte', 'glass']); one('mode', ['auto', 'light', 'dark']); one('pal', [...Object.keys(this.pals), 'own', 'cover']); one('bg', ['plain', 'glow', 'cover', 'photo']); one('vinyl', ['black', 'smoke', 'white', 'deck', 'own']); one('head', Object.keys(this.heads)); one('start', ['auto', 'hits', 'lib', 'find', 'lists']);
     for (const k of ['deck', 'act', 'label', 'vcol']) hex(k); num('dim', 0, 85); num('soft', 0, 100); num('dens', 25, 95); num('blur', 0, 40); num('groove', 0, 200); num('size', 90, 125); num('round', 0, 160); for (const k of ['move', 'lens', 'tabs']) if (typeof o[k] === 'boolean') r[k] = o[k];
-    if (typeof o.name === 'string') r.name = [...o.name].slice(0, 14).join(''); const all = Object.keys(this.parts), l = Array.isArray(o.order) ? o.order.filter(x => all.includes(x)) : []; r.order = [...new Set([...l, ...all])]; r.hide = Array.isArray(o.hide) ? all.filter(x => o.hide.includes(x)) : []; r.mt = +o.mt || 0; return r;
+    if (typeof o.name === 'string') r.name = [...o.name].slice(0, 14).join(''); const all = Object.keys(this.parts), l = Array.isArray(o.order) ? o.order.filter(x => all.includes(x)) : []; if (l.length) { const i = Math.max(0, l.indexOf('mine')); if (!l.includes('albums')) l.splice(i + 1, 0, 'albums'); if (!l.includes('mixes')) l.splice(i, 0, 'mixes'); } r.order = [...new Set([...l, ...all])]; r.hide = Array.isArray(o.hide) ? all.filter(x => o.hide.includes(x)) : []; r.mt = +o.mt || 0; return r;
   },
   async set(x, quiet) { this.v = this.clean({ ...this.v, ...x, mt: Date.now() }); this.apply(); if (quiet) { clearTimeout(this.t); this.t = setTimeout(() => this.store(), 400); } else await this.store(); },
   async store() { await DB.put('kv', this.v, 'look').catch(() => {}); Sync.changed(); },

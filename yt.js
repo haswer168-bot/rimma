@@ -45,7 +45,7 @@ class YtEl extends EventTarget {
   }
   state(s) {
     if (s === 0 && !this.live) return; this.c = this.currentTime; this.at = performance.now(); this.st = s;
-    if (s === 1) { this.live = true; this.paused = this.ended = false; clearTimeout(this.tap); Yt.hint(false); this.fire('playing'); } else if (s === 2) { this.paused = true; this.fire('pause'); } else if (s === 3) this.fire('waiting'); else if (s === 0) { this.ended = true; this.fire('ended'); }
+    if (s === 1) { this.live = true; this.paused = this.ended = false; clearTimeout(this.tap); Yt.hint(false); this.fire('playing'); } else if (s === 2) { if (!this.paused) this.stop = performance.now(); this.paused = true; this.fire('pause'); } else if (s === 3) this.fire('waiting'); else if (s === 0) { this.ended = true; this.fire('ended'); }
   }
 }
 
@@ -73,23 +73,42 @@ const Yt = {
   make(v, x = {}) { const t = Lib.note({ id: 'yt:' + v.id, kind: 'yt', title: x.title || v.title, artist: x.artist || v.artist, album: '', duration: v.duration, url: 'https://www.youtube.com/watch?v=' + v.id, page: 'https://www.youtube.com/watch?v=' + v.id, art: x.art || `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, canSave: false, yat: Date.now() }); t.views = v.views || t.views; t.audio = v.audio; return t; },
 
   // Песня из чарта или каталога → её аудиоверсия. Находки помним 25 дней: правила YouTube разрешают хранить не дольше 30.
+  got: new Map(), sid: t => Who.id(t.artist + ' ' + t.title), good(o) { return o && Date.now() - o.at < (o.id ? 25 : 3) * this.day; },
+  tie(t, o) { const y = o.id ? this.make(o, { title: t.title, artist: t.artist, art: t.art }) : null; if (y) { y.alts ||= [...(o.alts || [])]; y.hit = t.id; } this.got.set(t.id, y); return y; },
+  // Лучшие совпадения: аудиоверсия важнее, затем близость по длине
+  match(t, list) { const far = v => t.kind === 'song' && t.duration > 45 ? Math.min(25, Math.abs(v.duration - t.duration)) : 0, good = []; for (let r = [...list].sort((a, b) => far(a) - a.audio * 7 - far(b) + b.audio * 7); good.length < 4;) { const b = Ext.best(t, r); if (!b) break; good.push(b); r = r.filter(x => x !== b); } return good; },
+  learn(t, good) {
+    const o = this.known[this.sid(t)] = good[0] ? { ...good[0], alts: good.slice(1).map(x => x.id), at: Date.now() } : { at: Date.now() }, ks = Object.keys(this.known); if (ks.length > 900) ks.sort((a, b) => this.known[a].at - this.known[b].at).slice(0, ks.length - 900).forEach(x => delete this.known[x]);
+    clearTimeout(this.kt); this.kt = setTimeout(() => DB.put('kv', this.known, 'songs').catch(() => {}), 200); return this.tie(t, o);
+  },
   async song(t) {
-    if (t.kind === 'yt') return t; if (t.yt !== undefined) return t.yt; this.known ||= await DB.get('kv', 'songs').catch(() => null) || {}; const k = Who.id(t.artist + ' ' + t.title), o = this.known[k], tie = v => { const y = this.make(v, { title: t.title, artist: t.artist, art: t.art }); y.alts ||= [...(v.alts || [])]; y.hit = t.id; return y; };
-    if (o && Date.now() - o.at < (o.id ? 25 : 3) * this.day) return t.yt = o.id ? tie(o) : null; if (!this.ok) return null;
-    const { list } = await this.look({ q: `${t.artist} ${t.title}`, videoCategoryId: 10, maxResults: 15 }), l = list.sort((a, b) => b.audio - a.audio), good = []; for (let r = l; good.length < 4;) { const b = Ext.best(t, r); if (!b) break; good.push(b); r = r.filter(x => x !== b); }
-    const v = good[0] && { ...good[0], alts: good.slice(1).map(x => x.id) }; this.known[k] = v ? { ...v, at: Date.now() } : { at: Date.now() }; const ks = Object.keys(this.known); if (ks.length > 600) ks.sort((a, b) => this.known[a].at - this.known[b].at).slice(0, ks.length - 600).forEach(x => delete this.known[x]); DB.put('kv', this.known, 'songs').catch(() => {}); return t.yt = v ? tie(v) : null;
+    if (t.kind === 'yt') return t; if (this.got.has(t.id)) return this.got.get(t.id); this.known ||= await DB.get('kv', 'songs').catch(() => null) || {}; const o = this.known[this.sid(t)]; if (this.good(o)) return this.tie(t, o); if (!this.ok) return null;
+    const set = Alb.sets.get(t.id); if (set) { await (set.job ||= this.album(set).catch(e => console.warn('yt album', e))); if (this.got.has(t.id)) return this.got.get(t.id); if (!this.ok) return null; }
+    const { list } = await this.look({ q: `${t.artist} ${t.title}`, videoCategoryId: 10, maxResults: 15 }); return this.learn(t, this.match(t, list));
+  },
+  // Альбом находим одним поиском по каналу артиста, а не отдельным на каждую песню. Сначала смотрим, что уже знаем из его топа.
+  async album(set) {
+    let left = set.tracks.filter(t => !this.got.has(t.id) && !this.good(this.known[this.sid(t)])); const take = l => { left = left.filter(t => { const g = this.match(t, l); if (g[0]) this.learn(t, g); return !g[0]; }); }, top = await DB.get('kv', 'yt:' + Who.id(set.artist)).catch(() => null);
+    if (top) take(top.songs); if (!left.length) return; take((await this.look(top?.cid ? { channelId: top.cid, q: set.title, maxResults: 50 } : { q: `${set.artist} ${set.title}`, videoCategoryId: 10, maxResults: 50 })).list);
   },
   async find(q) { const { list } = await this.look({ q, videoCategoryId: 10 }), a = list.filter(v => v.audio && v.duration > 45); return (a.length > 2 ? a.sort((x, y) => y.audio - x.audio) : list.filter(v => v.duration > 45 && v.duration < 1200)).map(v => this.make(v)); },
 
   // Популярное у артиста: аудиоверсии с его канала «… - Topic», по числу прослушиваний. Плюс цифры его основного канала.
+  near: (a, c) => Who.near(a.name, c.replace(Yt.topic, '').replace(/VEVO$|\s*(official|music|офиц\S*)$/i, '')),
+  tidy(l, a) { const seen = new Set(), ak = Who.id(a.name); return l.filter(v => v.duration > 60 && v.duration < 900).sort((x, y) => y.views - x.views).filter(v => { const k = Who.id(Ext.plain(v.title)).replace(ak, ''); return k && !seen.has(k) && seen.add(k); }).slice(0, 40); },
+  // Короткий вариант для миксов: один поиск на артиста
+  async lite(a) {
+    const key = 'yt:' + a.k, old = await DB.get('kv', key).catch(() => null), out = d => d.songs.map(v => this.make(v, { artist: a.name })); if (old && Date.now() - old.at < (this.ok ? 14 : 29) * this.day) return out(old); if (!this.ok) return null;
+    const { list } = await this.look({ q: a.name + ' topic', videoCategoryId: 10, maxResults: 30 }), l = list.filter(v => this.near(a, v.channel) > .84), au = l.filter(v => v.audio), d = { songs: this.tidy(au.length > 3 ? au : l, a), cid: l.find(v => this.topic.test(v.channel))?.cid || '', ch: null, lite: true, at: Date.now() }; if (d.songs.length) await DB.put('kv', d, key).catch(() => {}); return out(d);
+  },
   async top(a) {
-    const key = 'yt:' + a.k, old = await DB.get('kv', key).catch(() => null), out = d => ({ songs: d.songs.map(v => this.make(v, { artist: a.name })), ch: d.ch, at: d.at }); if (old && Date.now() - old.at < 7 * this.day) return out(old); if (!this.ok) return old && Date.now() - old.at < 29 * this.day ? out(old) : null;
-    const near = c => Who.near(a.name, c.replace(this.topic, '').replace(/VEVO$|\s*(official|music|офиц\S*)$/i, '')), one = await this.look({ q: a.name + ' topic', videoCategoryId: 10, maxResults: 30 }), all = [...one.list], rank = f => { const n = new Map(); for (const v of all) if (f(v) && near(v.channel) > .84) n.set(v.cid, (n.get(v.cid) || 0) + near(v.channel) + .05); return [...n].sort((x, y) => y[1] - x[1])[0]?.[0]; };
+    const key = 'yt:' + a.k, old = await DB.get('kv', key).catch(() => null), out = d => ({ songs: d.songs.map(v => this.make(v, { artist: a.name })), ch: d.ch, at: d.at }); if (old && !old.lite && Date.now() - old.at < 7 * this.day) return out(old); if (!this.ok) return old && Date.now() - old.at < 29 * this.day ? out(old) : null;
+    const near = c => this.near(a, c), one = await this.look({ q: a.name + ' topic', videoCategoryId: 10, maxResults: 30 }), all = [...one.list], rank = f => { const n = new Map(); for (const v of all) if (f(v) && near(v.channel) > .84) n.set(v.cid, (n.get(v.cid) || 0) + near(v.channel) + .05); return [...n].sort((x, y) => y[1] - x[1])[0]?.[0]; };
     const cid = rank(v => this.topic.test(v.channel)); let l = cid ? (await this.look({ channelId: cid, order: 'viewCount', maxResults: 50 })).list : [];
     if (l.length < 5 || !rank(v => !this.topic.test(v.channel))) { const x = await this.look({ q: a.name, order: 'viewCount', videoCategoryId: 10, maxResults: 50 }); all.push(...x.list); if (l.length < 5) l = [...l, ...all.filter(v => near(v.channel) > .84 || Who.near(a.name, v.title.split(/\s[-–—]\s/)[0]) > .84)]; }
-    const seen = new Set(), ak = Who.id(a.name), songs = l.filter(v => v.duration > 60 && v.duration < 900).sort((x, y) => y.views - x.views).filter(v => { const k = Who.id(Ext.plain(v.title)).replace(ak, ''); return k && !seen.has(k) && seen.add(k); }).slice(0, 40);
+    const songs = this.tidy(l, a);
     const main = rank(v => !this.topic.test(v.channel)); let ch = null; if (main) { const c = (await this.api('channels', { part: 'snippet,statistics', id: main }).catch(() => null))?.items?.[0]; if (c) ch = { id: c.id, title: c.snippet.title, art: https(c.snippet.thumbnails?.medium?.url), subs: c.statistics.hiddenSubscriberCount ? 0 : +c.statistics.subscriberCount || 0, views: +c.statistics.viewCount || 0, videos: +c.statistics.videoCount || 0 }; }
-    const d = { songs, ch, at: Date.now() }; if (songs.length) await DB.put('kv', d, key).catch(() => {}); return out(d);
+    const d = { songs, cid: cid || '', ch, at: Date.now() }; if (songs.length) await DB.put('kv', d, key).catch(() => {}); return out(d);
   },
   // Данные YouTube старше 29 дней убираем: хранить их дольше 30 нельзя
   async sweep() { const old = at => Date.now() - at > 29 * this.day; for (const k of await DB.keys('kv').catch(() => [])) if (String(k).startsWith('yt:') && old((await DB.get('kv', k))?.at || 0)) await DB.del('kv', k); const s = await DB.get('kv', 'songs').catch(() => null); if (s && Object.values(s).some(x => old(x.at))) { for (const k in s) if (old(s[k].at)) delete s[k]; await DB.put('kv', s, 'songs'); } },

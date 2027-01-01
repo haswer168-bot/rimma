@@ -82,7 +82,7 @@ const Lib = {
 
   // Ссылка на звук: скачанный файл, если он есть, иначе адрес в сети. Держим не больше четырёх открытых файлов.
   async src(t) {
-    if (t.kind === 'yt') return 'yt:' + (t.vid || t.id.slice(3));
+    const y = t.kind === 'yt' ? t : t.kind === 'song' ? Yt.got.get(t.id) : null; if (y) return 'yt:' + (y.vid || y.id.slice(3));
     if (!t.saved) return t.url || null;
     if (this.urls.has(t.id)) { const u = this.urls.get(t.id); this.urls.delete(t.id); this.urls.set(t.id, u); return u; }
     const b = await DB.get('blobs', t.id);
@@ -156,7 +156,7 @@ const Lib = {
 
   // Снимок медиатеки: его сохраняет экспорт и им обмениваются связанные устройства
   state() {
-    const tracks = [...this.tracks.values()].filter(t => t.kind !== 'demo').map(({ saved, artKey, noFx, off, alts, vid, hit, views, audio, yat, yt, clip, ...t }) => ({ ...t, has: !!saved, ak: artKey }));
+    const tracks = [...this.tracks.values()].filter(t => t.kind !== 'demo').map(({ saved, artKey, noFx, off, alts, vid, hit, views, audio, yat, clip, ...t }) => ({ ...t, has: !!saved, ak: artKey }));
     return { app: 'rimma', v: 2, tracks, playlists: this.lists.map(p => ({ ...p, items: p.items.filter(i => !i.startsWith('demo:')) })), gone: this.gone, look: Look.v };
   },
   export() { return JSON.stringify(this.state(), null, 1); },

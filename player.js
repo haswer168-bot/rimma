@@ -29,10 +29,10 @@ const P = {
     const mine = f => () => { if (e === this.el && this.cur && e.src !== this.quiet) f(); };
     e.addEventListener('ended', mine(() => this.ended()));
     e.addEventListener('error', mine(() => { if (e.getAttribute('src')) this.error(); }));
-    e.addEventListener('playing', mine(() => { if (e === this.yt) this.want = true; this.busy = false; this.fails = 0; this.say(); }));
+    e.addEventListener('playing', mine(() => { if (e === this.yt) { this.want = true; Bg.arm(); } this.busy = false; this.fails = 0; this.say(); }));
     e.addEventListener('waiting', mine(() => { this.busy = true; this.say(); }));
     e.addEventListener('pause', mine(() => { if (e.paused && !e.ended && this.want && !this.swap) { this.want = false; this.say(); } }));
-    e.addEventListener('loadedmetadata', mine(() => { if (isFinite(e.duration) && !this.cur.duration) { this.cur.duration = e.duration; if (Lib.tracks.has(this.cur.id)) DB.put('tracks', this.cur); } this.say(); }));
+    e.addEventListener('loadedmetadata', mine(() => { if (isFinite(e.duration) && !this.cur.duration && (this.cur.kind !== 'song' || e === this.yt)) { this.cur.duration = e.duration; if (Lib.tracks.has(this.cur.id)) DB.put('tracks', this.cur); } this.say(); }));
     e.addEventListener('timeupdate', mine(() => this.tick()));
     return e;
   },
@@ -68,7 +68,7 @@ const P = {
   peek(t) { const b = this.cur && this.cur.kind !== 'hit' ? { queue: this.queue, order: this.order, i: this.i, pos: this.live ? 0 : this.el.getAttribute('src') ? this.time() : this.resumeAt || 0, want: this.want } : this.back; this.playList([t], 0, true); this.back = b; },
   unpeek() { const b = this.back; this.back = null; if (!b) { this.want = false; return this.say(); } Object.assign(this, { queue: b.queue, order: b.order, i: b.i, cur: b.queue[b.i] }); return this.load(b.want, b.pos); },
   playList(tracks, at = 0, peek = false) {
-    const t = tracks[at]; if (!t) return; this.only = peek ? t : null; this.back = null; if (t.kind === 'ext') return void Ext.start(t, tracks);
+    const t = tracks[at]; if (!t) return; Bg.drop(); this.only = peek ? t : null; this.back = null; if (t.kind === 'ext') return void Ext.start(t, tracks);
     this.order = tracks.slice(Math.max(0, at - 200), at + 400); this.queue = [...this.order]; this.i = this.queue.indexOf(t);
     if (this.shuffle) this.mix(); this.fails = 0; this.start();
   },
@@ -87,21 +87,30 @@ const P = {
     if (t.kind === 'hit' && this.only !== t) {   // песня из чарта: находим её на YouTube и дальше играем уже её
       const y = await Yt.song(t).catch(() => null); if (k !== this.token) return;
       if (y) { const o = this.order.indexOf(t); this.queue[this.i] = y; if (o >= 0) this.order[o] = y; this.cur = y; return this.load(play, pos); }
-      this.on.say(!Yt.has ? 'Играю отрывок. Чтобы песни звучали целиком, вставь ключ YouTube в настройках' : Ext.ytOff ? 'Лимит YouTube на сегодня кончился, играю отрывок' : 'Целиком песня не нашлась, играю отрывок');
+      this.short();
+    }
+    if (t.kind === 'song') {   // песня из альбома, микса или Spotify: остаётся собой, на YouTube берём только звук
+      const y = await Yt.song(t).catch(() => null); if (k !== this.token) return;
+      if (y) { if (!t.art && y.art) { t.art = y.art; if (Lib.tracks.has(t.id)) DB.put('tracks', t); } }
+      else { if (!t.url) await Alb.preview(t).catch(() => {}); if (k !== this.token) return; if (!t.url) return this.fail(Yt.has ? 'Песня не нашлась' : 'Нужен ключ YouTube, он вставляется в настройках'); this.short(); }
     }
     let src = await Lib.src(t); if (k !== this.token) return;
     if (!src && Sync.has(t)) { src = await Sync.fetch(t).then(() => Lib.src(t), () => null); if (k !== this.token) return; }   // песня на связанном устройстве: берём её оттуда
     if (!src) return this.fail(Sync.key ? 'Песня на другом устройстве. Открой RIMMA и там, она скопируется сама' : 'Этого файла нет на устройстве. Добавь его в медиатеку ещё раз');
     if (!t.saved && !navigator.onLine) return this.fail('Нет интернета, а этот трек не скачан');
-    const yt = t.kind === 'yt', fx = !yt && this.fx && !t.noFx && this.graph(), el = yt ? this.yt : fx ? this.fxEl : this.plain;
+    const yt = src.startsWith('yt:'), fx = !yt && this.fx && !t.noFx && this.graph(), el = yt ? this.yt : fx ? this.fxEl : this.plain;
     if (el !== this.el) { this.el.removeAttribute('src'); this.el.load(); this.el = el; }
     el.src = src; el.volume = this.vol; el.defaultPlaybackRate = el.playbackRate = t.kind === 'radio' ? 1 : this.rate;
     const at = pos ?? (t.kind === 'podcast' ? t.pos : 0);
     this.saved = Date.now() - 9000;   // новую песню запоминаем через секунду после старта, не через десять
     if (at && yt) el.currentTime = at; else if (at) el.addEventListener('loadedmetadata', () => { if (k === this.token && isFinite(el.duration)) el.currentTime = at; }, { once: true });
     this.swap = false; if (play) this.play(); else this.say();
-    const nx = this.queue[this.i + 1]; if (nx?.kind === 'hit' && Yt.ok && !this.only) setTimeout(() => { if (k === this.token) Yt.song(nx).catch(() => {}); }, 5000); if (nx?.saved) Lib.src(nx);   // следующий файл открываем заранее: в фоне на это может не хватить времени
+    const nx = this.queue[this.i + 1]; if (['hit', 'song'].includes(nx?.kind) && Yt.ok && !this.only) setTimeout(() => { if (k === this.token) Yt.song(nx).catch(() => {}); }, 5000); if (nx?.saved) Lib.src(nx);   // следующий файл открываем заранее: в фоне на это может не хватить времени
   },
+  short() { this.on.say(!Yt.has ? 'Играю отрывок. Чтобы песни звучали целиком, вставь ключ YouTube в настройках' : Ext.ytOff ? 'Лимит YouTube на сегодня кончился, играю отрывок' : 'Целиком песня не нашлась, играю отрывок'); },
+  // Экран гаснет: без единой паузы на загрузку переходим на песню, которую Bg приготовил заранее
+  hand(list, src) { this.token++; this.swap = false; this.yt.pause(); this.yt.removeAttribute('src'); const e = this.el = this.plain; if (e.getAttribute('src') !== src) e.src = src; e.volume = this.vol; e.playbackRate = list[0].kind === 'radio' ? 1 : this.rate; Object.assign(this, { only: null, back: null, order: [...list], queue: [...list], i: 0, cur: list[0], want: true, busy: true, counted: false, fails: 0 }); e.play().catch(() => { this.want = this.busy = false; this.say(); }); this.say(); },
+  take(b) { Object.assign(this, { queue: b.queue, order: b.order, i: b.i, cur: b.queue[b.i], fails: 0 }); return this.load(true, b.pos); },
   play() {
     if (!this.cur) return; if (!this.el.getAttribute('src')) return this.load(true, this.resumeAt);
     this.want = true; if (this.el === this.fxEl) this.ctx.resume().catch(() => {});
@@ -110,20 +119,21 @@ const P = {
   pause() { this.want = this.busy = false; this.el.pause(); this.keepPos(); this.store(); this.say(); },
   toggle() { this.want ? this.pause() : this.play(); },
   seek(s) { if (this.live || !this.cur) return; const d = this.dur(); if (!this.el.getAttribute('src')) { this.resumeAt = s; } else this.el.currentTime = Math.max(0, Math.min(s, d ? d - .25 : s)); this.media(); this.on.tick(); this.saved = Date.now() - 9000; },
-  next() { if (this.i + 1 < this.queue.length) this.i++; else if (this.repeat === 'all') this.i = 0; else return; this.fails = 0; this.start(); },
+  next() { const n = this.i + 1 < this.queue.length ? this.i + 1 : this.repeat === 'all' || Bg.back ? 0 : -1; if (n >= 0) this.step(n); },
+  step(n) { const go = () => { this.i = n; this.fails = 0; this.start(0); }; if (Bg.phone && document.hidden && !Bg.can(this.queue[n])) return void Bg.skip(n).then(ok => ok || go()); go(); },
   prev() { if (this.time() > 4 && !this.live || this.i <= 0) return this.seek(0); this.i--; this.start(); },
   ended() {
     if (this.cur.kind === 'hit' && (this.only || !Yt.ok)) return this.unpeek();
     if (this.cur.kind === 'podcast') { this.cur.pos = 0; this.cur.pt = Date.now(); }
     if (this.sleepEnd) { this.sleepEnd = false; this.want = false; this.on.say('Таймер сна: трек закончился'); return this.say(); }
     if (this.repeat === 'one') { this.el.currentTime = 0; return this.play(); }
-    if (this.i + 1 < this.queue.length) { this.i++; return this.start(); }
-    if (this.repeat === 'all' && this.queue.length) { this.i = 0; return this.start(0); }
+    if (this.i + 1 < this.queue.length) return this.step(this.i + 1);
+    if ((this.repeat === 'all' || Bg.back) && this.queue.length) return this.step(0);
     this.want = false; this.say();
   },
   error() {
     const t = this.cur;
-    if (this.el === this.yt) { if (t.alts?.length) { t.vid = t.alts.shift(); return this.load(this.want); } return this.fail('YouTube не даёт играть эту песню на других сайтах'); }
+    if (this.el === this.yt) { const y = t.kind === 'song' ? Yt.got.get(t.id) : t; if (y?.alts?.length) { y.vid = y.alts.shift(); return this.load(this.want); } if (t.kind === 'song') { Yt.got.set(t.id, null); return this.load(this.want); } return this.fail('YouTube не даёт играть эту песню на других сайтах'); }
     if (this.el === this.fxEl && !t.saved && !t.noFx) { t.noFx = true; return this.load(this.want, this.time()); }   // сервер не пускает обработку звука: играем без неё
     this.fail(t.saved ? 'Браузер не умеет играть этот формат' : t.kind === 'radio' ? 'Станция не отвечает, попробуй другую' : 'Трек не загрузился, попробуй ещё раз');
   },
