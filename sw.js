@@ -1,5 +1,5 @@
 // Держит сам плеер в кэше, чтобы он открывался без интернета. Музыку не трогает: она лежит в IndexedDB.
-const V = 'rimma-4';
+const V = 'rimma-5';
 const F = ['./', 'index.html', 'style.css', 'p2p.js', 'store.js', 'sync.js', 'sources.js', 'player.js', 'disc.js', 'ext.js', 'artists.js', 'ui.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'fonts/dela-gothic-one-cyrillic-400-normal.woff2', 'fonts/dela-gothic-one-latin-400-normal.woff2', 'fonts/golos-text-cyrillic-wght-normal.woff2', 'fonts/golos-text-latin-wght-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(F)).then(() => self.skipWaiting())));

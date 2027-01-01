@@ -4,9 +4,9 @@
 const https = u => String(u || '').replace(/^http:/, 'https:');
 const Q = o => new URLSearchParams(o).toString();
 
-async function getJSON(url, ms = 12000) {
+async function getJSON(url, ms = 12000, referrerPolicy = 'no-referrer') {
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
-  try { const r = await fetch(url, { signal: c.signal, referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  try { const r = await fetch(url, { signal: c.signal, referrerPolicy }); if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status, body: await r.json().catch(() => null) }); return await r.json(); }
   finally { clearTimeout(t); }
 }
 // Запасной путь для серверов, которые не разрешают обычный запрос с чужой страницы, но официально поддерживают callback
@@ -22,7 +22,7 @@ async function firstOf(list, fn) { let e; for (const x of list) try { return awa
 
 const Sources = {
   clips: {
-    name: 'Клипы', about: 'Клипы целиком и бесплатно с Rutube. Играют в его плеере, пока экран включён.', hint: 'Артист и песня', chips: ['новинки 2027', 'русский рэп клип', 'поп клип', 'рок клип', 'официальный клип'],
+    name: 'Клипы', about: 'Клипы целиком и бесплатно с YouTube или Rutube. Играют в плеере сервиса, пока экран включён. Для YouTube нужен бесплатный ключ в настройках.', hint: 'Артист и песня', chips: ['новинки 2027', 'русский рэп клип', 'поп клип', 'рок клип', 'официальный клип'],
     async search(q) { return { tracks: await Ext.search(q || 'официальный клип премьера 2027') }; },
   },
   who: {
@@ -63,12 +63,12 @@ const Sources = {
     },
   },
   radio: {
-    name: 'Радио', about: 'Живые станции со всего мира из каталога Radio Browser. Трек тут не выбрать, зато есть популярная музыка.', hint: 'Название станции или жанр',
+    name: 'Радио', about: 'Живые станции со всего мира из каталога Radio Browser. Пока строка пустая, показываю станции на русском.', hint: 'Название станции или жанр',
     chips: ['rock', 'pop', 'русский рок', 'jazz', 'lofi', 'dance', 'hip-hop', 'classical', 'metal', 'news'],
     hosts: ['https://de1.api.radio-browser.info', 'https://fi1.api.radio-browser.info', 'https://all.api.radio-browser.info'],
     async search(q) {
       const base = { limit: 40, hidebroken: true, is_https: true, order: 'clickcount', reverse: true }, hls = !!document.createElement('audio').canPlayType('application/vnd.apple.mpegurl');
-      const d = await firstOf(this.hosts, h => Promise.all((q ? [{ name: q }, { tag: q.toLowerCase() }] : [{ countrycode: 'RU' }]).map(x => getJSON(`${h}/json/stations/search?${Q({ ...base, ...x })}`, 9000))).then(r => r.flat()));
+      const d = await firstOf(this.hosts, h => Promise.all((q ? [{ name: q }, { tag: q.toLowerCase() }] : [{ language: 'russian' }]).map(x => getJSON(`${h}/json/stations/search?${Q({ ...base, ...x })}`, 9000))).then(r => r.flat()));
       return { tracks: this.pick(d, hls) };
     },
     pick(d, hls) {
@@ -112,7 +112,7 @@ const Sources = {
 };
 // Хиты. Чарт iTunes отдаёт названия и 30-секундные отрывки: по условиям Apple их можно только проигрывать, рядом нужны ссылка на магазин и пометка «предоставлено iTunes».
 const Hits = {
-  lands: { ru: 'Россия', us: 'США', gb: 'Британия', de: 'Германия', kz: 'Казахстан', tr: 'Турция', fr: 'Франция', kr: 'Корея' },
+  lands: { ru: 'Россия', de: 'Германия', us: 'США', gb: 'Британия', kz: 'Казахстан', tr: 'Турция', fr: 'Франция', kr: 'Корея' },
   async chart(cc) {
     const d = await getJSON(`https://itunes.apple.com/${cc}/rss/topsongs/limit=50/json`), at = (x, k) => x?.attributes?.[k];
     const list = [].concat(d.feed?.entry || []).map(e => {
@@ -129,7 +129,7 @@ const Hits = {
   },
   async radio() {
     const base = { limit: 15, hidebroken: true, is_https: true, order: 'clickcount', reverse: true }, hls = !!document.createElement('audio').canPlayType('application/vnd.apple.mpegurl');
-    const d = await firstOf(Sources.radio.hosts, h => Promise.all([{ countrycode: 'RU', tag: 'hits' }, { countrycode: 'RU', tag: 'pop' }, { tag: 'top 40' }, { tag: 'charts' }].map(x => getJSON(`${h}/json/stations/search?${Q({ ...base, ...x })}`, 9000))).then(r => r.flat()));
+    const d = await firstOf(Sources.radio.hosts, h => Promise.all([{ language: 'russian', tag: 'hits' }, { language: 'russian', tag: 'pop' }, { language: 'russian', countrycode: 'DE' }, { countrycode: 'RU', tag: 'top' }].map(x => getJSON(`${h}/json/stations/search?${Q({ ...base, ...x })}`, 9000))).then(r => r.flat()));
     return Sources.radio.pick(d, hls).slice(0, 24);
   },
 };
