@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>RIMMA</title>
+<meta name="claude:search" content="RIMMA: личный музыкальный плеер в виде проигрывателя пластинок. Играет свои файлы, открытые каталоги, интернет-радио и подкасты, показывает свежий чарт хитов, хранит плейлисты и лайки, работает без интернета и связывает компьютер с телефоном. Малиново-розовый корпус, чёрный винил, игла показывает прогресс трека, логотип набран линиями как дорожки пластинки.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff93a8" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#671a38" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RIMMA">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M5 5v14l10-7z"/><path d="M19 5v14"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 5v14L9 12z"/><path d="M5 5v14"/></symbol>
+<symbol id="i-shuf" viewBox="0 0 24 24"><path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3.400-1.600 4.600-3.500M14 9.500C15.200 8 16.400 7 18 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
+<symbol id="i-rep" viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h13M17 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H4M7 21l-3-3 3-3"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 9.200A4.600 4.600 0 0 1 12 6.700a4.600 4.600 0 0 1 8.500 2.500C20.500 15 12 20 12 20z"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/></symbol>
+<symbol id="i-lib" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-hit" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 7-8M14.500 7H20v5.500"/></symbol>
+<symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7M18 12v8M14 16h8"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+<symbol id="i-bin" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6.500 6.500 0 0 0 10 10z"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></symbol>
+<symbol id="i-dir" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
+<symbol id="i-far" viewBox="0 0 24 24"><rect x="2.500" y="5" width="13" height="10" rx="1.500"/><path d="M6 19h6"/><rect x="17" y="9" width="5" height="10" rx="1.200"/></symbol>
+<symbol id="i-sync" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></symbol>
+<symbol id="rimma" viewBox="0 0 246 46"><g fill="none" stroke-linejoin="round"><path d="M6 46V6h17a10.500 10.500 0 0 1 0 21H6M21 27l13 19M52 46V0M70 46V19a13 13 0 0 1 26 0v27M96 19a13 13 0 0 1 26 0v27M140 46V19a13 13 0 0 1 26 0v27M166 19a13 13 0 0 1 26 0v27M210 46V21a15 15 0 0 1 30 0v25M210 33h30" stroke="currentColor" stroke-width="12"/><path d="M6 46V6h17a10.500 10.500 0 0 1 0 21H6M21 27l13 19M52 46V0M70 46V19a13 13 0 0 1 26 0v27M96 19a13 13 0 0 1 26 0v27M140 46V19a13 13 0 0 1 26 0v27M166 19a13 13 0 0 1 26 0v27M210 46V21a15 15 0 0 1 30 0v25M210 33h30" stroke="var(--wm)" stroke-width="8.4"/><path d="M6 46V6h17a10.500 10.500 0 0 1 0 21H6M21 27l13 19M52 46V0M70 46V19a13 13 0 0 1 26 0v27M96 19a13 13 0 0 1 26 0v27M140 46V19a13 13 0 0 1 26 0v27M166 19a13 13 0 0 1 26 0v27M210 46V21a15 15 0 0 1 30 0v25M210 33h30" stroke="currentColor" stroke-width="4.8"/><path d="M6 46V6h17a10.500 10.500 0 0 1 0 21H6M21 27l13 19M52 46V0M70 46V19a13 13 0 0 1 26 0v27M96 19a13 13 0 0 1 26 0v27M140 46V19a13 13 0 0 1 26 0v27M166 19a13 13 0 0 1 26 0v27M210 46V21a15 15 0 0 1 30 0v25M210 33h30" stroke="var(--wm)" stroke-width="1.2"/></g></symbol></defs></svg>
+
+<div id="app">
+<section class="deck" id="deck" aria-label="Проигрыватель">
+  <header>
+    <button class="ib" id="deckClose" aria-label="Свернуть плеер"><svg class="i"><use href="#i-down"/></svg></button>
+    <div class="seg" role="tablist" aria-label="Вид плеера">
+      <button role="tab" data-pane="pDisc" aria-selected="true">Пластинка</button>
+      <button role="tab" data-pane="pQueue" aria-selected="false">Очередь</button>
+      <button role="tab" data-pane="pEq" aria-selected="false">Эквалайзер</button>
+    </div>
+  </header>
+  <div class="pane" id="pDisc"><svg class="wm" role="img" aria-label="RIMMA"><use href="#rimma"/></svg><div class="stage" id="stage">
+    <canvas id="disc" aria-hidden="true"></canvas>
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="90" cy="12" r="8.500" fill="var(--deck2)"/><circle cx="90" cy="12" r="5.200" fill="var(--deckink)"/>
+      <g id="arm" style="transform-origin:90px 12px">
+        <rect x="84" y="2" width="12" height="74" fill="transparent"/>
+        <path d="M90 3v52" stroke="#f6f1f3" stroke-width="1.700" stroke-linecap="round"/><path d="M90.500 12v43" stroke="#a9a0a6" stroke-width=".5"/>
+        <rect x="87.400" y="0" width="5.200" height="6" rx="1.200" fill="#f6f1f3"/><rect x="87.400" y="4" width="5.200" height="2" fill="#a9a0a6"/>
+        <path d="M88 54h4l1 9q0 1.500-1.500 1.500h-3Q87 64.500 87 63z" fill="#f6f1f3"/><path d="M90.500 54h1.500l1 9q0 1.500-1.500 1.500h-1z" fill="#c9c1c6"/><rect x="88.600" y="62.500" width="2.800" height="4" rx=".6" fill="var(--label)"/>
+      </g><circle cx="90" cy="12" r="2.600" fill="#f6f1f3"/>
+    </svg></div></div>
+  <div class="pane" id="pQueue" hidden><div class="list" id="queue"></div></div>
+  <div class="pane" id="pEq" hidden>
+    <div class="eqh"><div><b>Эквалайзер и визуализация</b><div id="fxNote" style="font-size:14px"></div></div><button class="sw" id="fx" role="switch" aria-checked="false" aria-label="Эквалайзер и визуализация"></button></div>
+    <div class="chips" id="presets"></div><div class="bands" id="bands"></div>
+  </div>
+  <div class="now"><div><h2 id="nT">Поставь пластинку</h2><p id="nA">Выбери трек в медиатеке или найди новый</p></div>
+    <button class="ib" id="nLike" aria-label="В любимое" disabled><svg class="i"><use href="#i-heart"/></svg></button>
+    <button class="ib" id="nMore" aria-label="Действия с треком" disabled><svg class="i"><use href="#i-more"/></svg></button></div>
+  <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Позиция в треке" disabled>
+  <div class="times"><span id="tC">0:00</span><span id="tD">0:00</span></div>
+  <div class="ctl">
+    <button class="ib tog" id="shuf" aria-label="Перемешать" aria-pressed="false"><svg class="i"><use href="#i-shuf"/></svg></button>
+    <button class="ib" id="prev" aria-label="Предыдущий трек"><svg class="i f big"><use href="#i-prev"/></svg></button>
+    <button class="ib play" id="play" aria-label="Играть"><svg class="i f"><use href="#i-play"/></svg></button>
+    <button class="ib" id="next" aria-label="Следующий трек"><svg class="i f big"><use href="#i-next"/></svg></button>
+    <button class="ib tog" id="rep" aria-label="Повтор выключен"><svg class="i"><use href="#i-rep"/></svg></button>
+  </div>
+  <div class="extra"><button id="sleep"><svg class="i"><use href="#i-moon"/></svg><span>Таймер сна</span></button><button id="rate" aria-label="Скорость">1×</button>
+    <div class="vol"><svg class="i"><use href="#i-vol"/></svg><input type="range" id="vol" min="0" max="100" value="100" aria-label="Громкость"></div></div>
+</section>
+<main id="view" tabindex="-1"></main>
+<div class="mini" id="mini" hidden><button class="open" id="miniOpen" aria-label="Открыть плеер"></button><button class="ib" id="miniPlay" aria-label="Играть"><svg class="i f"><use href="#i-play"/></svg></button><button class="ib" id="miniNext" aria-label="Следующий трек"><svg class="i f"><use href="#i-next"/></svg></button></div>
+<nav aria-label="Разделы">
+  <button data-v="lib"><svg class="i"><use href="#i-lib"/></svg>Медиатека</button>
+  <button data-v="hits"><svg class="i"><use href="#i-hit"/></svg>Хиты</button>
+  <button data-v="find"><svg class="i"><use href="#i-find"/></svg>Поиск</button>
+  <button data-v="lists"><svg class="i"><use href="#i-list"/></svg>Плейлисты</button>
+  <button data-v="set"><svg class="i"><use href="#i-set"/></svg>Настройки</button>
+</nav>
+</div>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="drop" hidden>Отпусти файлы, добавлю в медиатеку</div>
+<input type="file" id="pick" multiple hidden accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav"><input type="file" id="pickDir" webkitdirectory multiple hidden><input type="file" id="pickJson" accept=".json,application/json" hidden>
+<script src="p2p.js"></script><script src="store.js"></script><script src="sync.js"></script><script src="sources.js"></script><script src="player.js"></script><script src="disc.js"></script><script src="ui.js"></script>
+</body>
+</html>
