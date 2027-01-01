@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>RIMMA</title>
-<meta name="claude:search" content="RIMMA: личный музыкальный плеер в виде проигрывателя пластинок. Играет свои файлы, открытые каталоги, интернет-радио и подкасты, показывает свежий чарт хитов, хранит плейлисты и лайки, работает без интернета и связывает компьютер с телефоном. Малиново-розовый корпус, чёрный винил, игла показывает прогресс трека, логотип набран линиями как дорожки пластинки.">
+<meta name="claude:search" content="RIMMA: личный музыкальный плеер в виде проигрывателя пластинок. Играет свои файлы, открытые каталоги, интернет-радио и подкасты, показывает свежий чарт хитов, помогает выбрать любимых исполнителей и находит похожих, хранит плейлисты и лайки, работает без интернета и связывает компьютер с телефоном. Малиново-розовый корпус, чёрный винил, игла показывает прогресс трека, логотип набран линиями как дорожки пластинки.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ff93a8" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#671a38" media="(prefers-color-scheme:dark)">
@@ -91,8 +91,8 @@
 <section id="ext" aria-label="Плеер сервиса" hidden><header><span class="tt"><b id="exT"></b><small id="exA"></small></span><button class="ib" id="exP" aria-label="Предыдущий клип"><svg class="i f"><use href="#i-prev"/></svg></button><button class="ib" id="exN" aria-label="Следующий клип"><svg class="i f"><use href="#i-next"/></svg></button><button class="ib" id="exX" aria-label="Закрыть плеер сервиса"><svg class="i"><use href="#i-x"/></svg></button></header><div id="exF"></div></section>
 <div class="mini" id="mini" hidden><button class="open" id="miniOpen" aria-label="Открыть плеер"></button><button class="ib" id="miniPlay" aria-label="Играть"><svg class="i f"><use href="#i-play"/></svg></button><button class="ib" id="miniNext" aria-label="Следующий трек"><svg class="i f"><use href="#i-next"/></svg></button></div>
 <nav aria-label="Разделы">
+  <button data-v="hits"><svg class="i"><use href="#i-hit"/></svg>Главная</button>
   <button data-v="lib"><svg class="i"><use href="#i-lib"/></svg>Медиатека</button>
-  <button data-v="hits"><svg class="i"><use href="#i-hit"/></svg>Хиты</button>
   <button data-v="find"><svg class="i"><use href="#i-find"/></svg>Поиск</button>
   <button data-v="lists"><svg class="i"><use href="#i-list"/></svg>Плейлисты</button>
   <button data-v="set"><svg class="i"><use href="#i-set"/></svg>Настройки</button>
@@ -100,6 +100,6 @@
 </div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="drop" hidden>Отпусти файлы, добавлю в медиатеку</div>
 <input type="file" id="pick" multiple hidden accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav"><input type="file" id="pickDir" webkitdirectory multiple hidden><input type="file" id="pickJson" accept=".json,application/json" hidden>
-<script src="p2p.js"></script><script src="store.js"></script><script src="sync.js"></script><script src="sources.js"></script><script src="player.js"></script><script src="disc.js"></script><script src="ext.js"></script><script src="ui.js"></script>
+<script src="p2p.js"></script><script src="store.js"></script><script src="sync.js"></script><script src="sources.js"></script><script src="player.js"></script><script src="disc.js"></script><script src="ext.js"></script><script src="artists.js"></script><script src="ui.js"></script>
 </body>
 </html>

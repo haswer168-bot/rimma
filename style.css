@@ -95,6 +95,26 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 .fader i::after{content:"";position:absolute;inset:7px 4px;background:var(--deck)}
 .bands.off{opacity:.45}
 
+/* исполнители: пластинка с фото на яблоке */
+.rec{display:grid;justify-items:center;align-content:start;gap:3px;text-align:center;position:relative;padding:6px 2px}
+.rec b{font-size:15px;font-weight:600;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.rec small{font-size:13px;line-height:1.2;color:var(--mute);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.vin{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:50%;margin-bottom:4px;container-type:size;--vy:light-dark(#17131a,#000);--gr:light-dark(#3d3642,#5b4753);background:repeating-radial-gradient(circle,var(--vy) 0 4%,var(--gr) 4.3% 4.7%,var(--vy) 5%);box-shadow:0 0 0 1px var(--gr);outline:0 solid var(--act);transition:outline-width .15s}
+.lab{width:68cqw;height:68cqw;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--k);color:#fff;font:400 24cqw/1 Dela,Golos,sans-serif}.lab img{width:100%;height:100%;object-fit:cover}
+.rec.sel .vin{outline:4px solid var(--act);outline-offset:2px}.rec.sel .lab{animation:sp 7s linear infinite}
+.rec.sel::after{content:"";position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;background:var(--act) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/20px no-repeat;border:2px solid var(--bg)}
+.rec.new{animation:drop .35s cubic-bezier(.2,.9,.3,1.2) backwards}@keyframes drop{from{transform:scale(.5);opacity:0}}
+.ghost .vin{animation:sp 1.2s linear infinite;background:conic-gradient(#17131a,#5a4f5f,#17131a)}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:14px 12px;align-content:start}.recs .note,.recs .spin{grid-column:1/-1}
+.shelf .rec{flex:0 0 104px;scroll-snap-align:start}
+dialog#who:focus-visible{outline:0}
+dialog#who{inset:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;border-radius:0;padding:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.wtop{background:var(--deck);color:var(--deckink);--act:var(--deckink);--wm:var(--deck);padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,calc(50vw - 480px)) 6px}.wtop h1{margin:14px 0 6px}.wtop p{max-width:60ch;margin-bottom:12px}
+.wtop input[type=search]{border-color:transparent;background:var(--bg);color:var(--ink)}.wtop .chips{padding-top:12px}.wtop .chips button[aria-pressed=true]{color:var(--deck)}
+#whoL{overflow-y:auto;overscroll-behavior:contain;padding:16px max(16px,calc(50vw - 480px)) 24px}
+.wend{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:10px max(16px,calc(50vw - 480px)) calc(env(safe-area-inset-bottom,0px) + 10px)}.wend span{font-weight:600}.wend .btn{margin-left:auto;min-width:150px}
+@media(min-width:860px){.recs{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:20px 18px}.shelf .rec{flex-basis:118px}}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}.lhead h2{margin:0!important}
+
 /* плеер чужого сервиса */
 .shelf .kept{flex:0 0 124px;scroll-snap-align:start}.shelf .kept .card{width:100%}.flat::before{display:none}
 .tr[data-id^="ext:"] b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}.tr[data-id^="ext:"] .go{padding-block:7px}
@@ -211,3 +231,4 @@ dialog label{display:grid;gap:4px;font-size:15px;margin-bottom:12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:389px){nav button{font-size:12px;letter-spacing:-.01em}}
+.hero.who .rec{flex:0 0 clamp(110px,30vw,170px)}.hero.who .rec b{display:none}

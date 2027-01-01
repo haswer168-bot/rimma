@@ -23,7 +23,7 @@ const UI = {
 
   // переходы: раздел или открытая страница (альбом, подкаст, плейлист)
   route() {
-    const h = location.hash.slice(1) || 'lib', m = h.match(/^open-(\d+)$/), pg = m && this.pages[m[1]];
+    const h = location.hash.slice(1) || (Who.chosen().length ? 'hits' : 'lib'), m = h.match(/^open-(\d+)$/), pg = m && this.pages[m[1]];
     this.scroll[this.here] = $('#view').scrollTop; this.here = h; this.max = 200;
     this.view = ['lib', 'hits', 'find', 'lists', 'set'].includes(h) ? h : pg ? 'page' : 'lib'; this.page = pg || null;
     $$('nav button').forEach(b => b.dataset.v === (pg ? pg.from : this.view) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -65,12 +65,13 @@ const UI = {
   /* ── хиты ── */
   async v_hits() {
     this.list = null; this.tracks = []; const H = this.hit;
-    if (PREVIEW) return this.html(head('Хиты') + '<div class="empty"><h3>На пробной странице чарта нет</h3><p>Ей закрыт доступ в интернет. Чарт и хит-радио включаются, когда выложишь плеер на свой адрес.</p></div>');
-    this.html(head('Хиты', `<button class="btn alt" data-do="hitsNew">${ic('sync', 'sm')}Обновить</button>`) + `<section class="hsec"><h2>Чарт iTunes</h2><div class="chips" role="group" aria-label="Страна">${Object.entries(Hits.lands).map(([k, n]) => `<button data-do="land" data-k="${k}" aria-pressed="${k === H.cc}">${n}</button>`).join('')}</div><div id="hC"></div></section>
+    const mine = '<section class="hsec" id="hA"></section>';
+    if (PREVIEW) { this.html(head('Главная') + mine + '<div class="empty"><h3>На пробной странице чарта нет</h3><p>Ей закрыт доступ в интернет. Чарт и хит-радио включаются, когда выложишь плеер на свой адрес.</p></div>'); return this.hitMine(); }
+    this.html(head('Главная', `<button class="btn alt" data-do="hitsNew">${ic('sync', 'sm')}Обновить</button>`) + mine + `<section class="hsec"><h2>Чарт iTunes</h2><div class="chips" role="group" aria-label="Страна">${Object.entries(Hits.lands).map(([k, n]) => `<button data-do="land" data-k="${k}" aria-pressed="${k === H.cc}">${n}</button>`).join('')}</div><div id="hC"></div></section>
       <section class="hsec"><h2>Из других сервисов</h2><p class="note">Вставь ссылку на песню, клип или плейлист из Яндекс Музыки, VK Видео, Rutube, YouTube или Spotify, и она будет играть здесь.</p><div id="hE"></div></section>
       <section class="hsec"><h2>Хит-радио</h2><p class="note">Популярные песни целиком, в прямом эфире.</p><div id="hR"></div></section>
       <section class="hsec"><h2>Новые имена</h2><p class="note">Популярное за неделю на Audius. Треки играют целиком и бесплатно.</p><div id="hF"></div></section>`);
-    this.hitExt(); this.hitRadio(); this.hitChart(); this.hitFresh(); Ext.draw();
+    this.hitMine(); this.hitExt(); this.hitRadio(); this.hitChart(); this.hitFresh(); Ext.draw();
   },
   hole: (what, again) => `<p class="note">${navigator.onLine ? what + ' не отвечает. Проверь интернет или попробуй позже.' : 'Нет интернета.'}</p><button class="btn alt" data-do="${again}">Повторить</button>`,
   async part(id, key, get, draw, name) {   // кусок страницы грузится сам по себе: если один каталог молчит, остальные работают
@@ -79,10 +80,17 @@ const UI = {
   },
   hitRadio() { return this.part('#hR', 'radio', async () => (await Hits.radio()).map(t => Lib.note(t)), a => a.length ? `<div class="shelf">${a.map((t, i) => `<button class="card${P.cur?.id === t.id ? ' cur' : ''}" data-do="hitRadio" data-n="${i}" data-rid="${esc(t.id)}">${art(t, 'sq')}<b>${esc(t.title)}</b></button>`).join('')}</div>` : '<p class="note">Станции не нашлись, попробуй раздел «Радио» в поиске.</p>', 'Каталог радио'); },
   hitFresh() { return this.part('#hF', 'fresh', async () => (await Sources.audius.search('')).tracks.slice(0, 15).map(t => Lib.note(t)), a => { this.tracks = a; return list(a); }, 'Audius'); },
+  async hitMine() {
+    const c = Who.chosen(), b = () => this.view === 'hits' && $('#hA');
+    if (!c.length) return void (b().innerHTML = `<div class="empty"><h3>Выбери любимых исполнителей</h3><p>Соберу из них микс и покажу похожих.</p><button class="btn" data-do="whoOpen">Выбрать</button></div>`);
+    const more = this.mine?.key === c.length && this.mine.l; b().innerHTML = `<div class="lhead"><h2>Твои артисты</h2><button class="btn alt" data-do="whoOpen">Изменить</button></div><div class="shelf">${c.slice().reverse().map(a => Who.rec(a)).join('')}</div>${PREVIEW ? '' : `<div class="row" style="margin-top:12px"><button class="btn" data-do="whoMix">${ic('play', 'f sm')}Включить микс</button></div>`}<div id="hM">${more ? this.maybe(more) : ''}</div>`; Who.watch(b());
+    if (more) return; const l = await Who.maybe(); this.mine = { key: c.length, l }; if (b() && $('#hM')) { $('#hM').innerHTML = this.maybe(l); Who.watch($('#hM')); }
+  },
+  maybe: l => l.length ? `<h2 style="margin-top:22px">Может понравиться</h2><div class="shelf">${l.map(a => Who.rec(a)).join('')}</div>` : '',
   hitExt() { $('#hE').innerHTML = `<div class="shelf"><button class="card" data-do="extAdd"><span class="art sq flat" style="background:var(--soft);display:grid;place-items:center">${ic('plus', 'xl')}</span><b>Добавить ссылку</b></button>${Ext.saved().map(t => `<div class="kept"><button class="card" data-do="extPlay" data-k="${esc(t.id)}">${art(t, 'sq')}<b>${esc(t.title)}</b></button><button class="shop" data-do="extMenu" data-k="${esc(t.id)}">Действия</button></div>`).join('')}</div>`; this.hydrate(); },
   // Сначала ищем клип целиком, и только если его нет, играем отрывок
   async full(t) {
-    const L = this.hit.c[this.hit.cc].list.map(x => Lib.note(x)); if (t.clip === undefined && !Ext.dead) toast(`Ищу «${t.title}» целиком`);
+    const L = this.view === 'page' ? this.tracks : this.hit.c[this.hit.cc].list.map(x => Lib.note(x)); if (t.clip === undefined && !Ext.dead) toast(`Ищу «${t.title}» целиком`);
     if (await Ext.start(t, L) !== 'none') return; if (!t.url) return toast('Клип не нашёлся. В меню есть другие сервисы'); P.peek(t); toast(Ext.dead ? 'Rutube не отвечает, играю отрывок. В меню есть другие сервисы' : 'Клип целиком не нашёлся, играю отрывок. В меню есть другие сервисы');
   },
   async hitChart(force) {
@@ -96,7 +104,14 @@ const UI = {
     const mv = (t, i) => { const was = d.base?.r[t.id]; return !d.base || was === i + 1 ? '' : !was ? '<i class="up" title="Новое в чарте">нов.</i>' : was > i + 1 ? `<i class="up" title="Поднялся">↑${was - i - 1}</i>` : `<i title="Опустился">↓${i + 1 - was}</i>`; };
     $('#hC').innerHTML = `<p class="note">${d.made ? 'Обновлён ' + new Date(d.made).toLocaleDateString('ru', { day: 'numeric', month: 'long' }) + '. ' : ''}Нажми на песню, и RIMMA найдёт клип целиком на Rutube. Если клипа нет, сыграет отрывок. Чарт и отрывки предоставлены iTunes.</p><div class="list">` + d.list.slice(0, n).map(t => Lib.note(t)).map((t, i) => `<div class="tr${P.cur?.id === t.id ? ' cur' : ''}" data-id="${esc(t.id)}" data-n="${i}" data-src="hit"><button class="go"><span class="rank">${i + 1}${mv(t, i)}</span>${art(t)}<span class="tx"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></span></button>${t.page ? `<a class="shop" href="${esc(t.page)}" target="_blank" rel="noopener" aria-label="Открыть в iTunes">iTunes</a>` : ''}<button class="ib" data-do="menu" aria-label="Действия: ${esc(t.title)}">${ic('more')}</button></div>`).join('') + `</div>${d.list.length > n ? `<button class="btn alt" data-do="hitsAll" style="margin-top:12px">Показать все ${d.list.length}</button>` : ''}`; this.hydrate();
   },
-  extMenu(t) { const kept = Lib.tracks.has(t.id); this.sheet(`<h3>${esc(t.title)}</h3><p class="note">${esc([t.artist, Ext.names[t.id.split(':')[1]]].filter(Boolean).join(', '))}</p>${kept ? `<button class="it" data-do="extName" data-k="${esc(t.id)}">${ic('edit')}Переименовать</button>` : `<button class="it" data-do="extKeep" data-k="${esc(t.id)}">${ic('plus')}Сохранить в «Хиты»</button>`}${/^https:/.test(t.page || '') ? `<a class="it" style="color:inherit;text-decoration:none" href="${esc(t.page)}" target="_blank" rel="noopener">${ic('link')}Открыть в сервисе</a>` : ''}${kept ? `<button class="it" data-do="extDel" data-k="${esc(t.id)}">${ic('bin')}Убрать из «Хитов»</button>` : ''}`); },
+  extMenu(t) { const kept = Lib.tracks.has(t.id); this.sheet(`<h3>${esc(t.title)}</h3><p class="note">${esc([t.artist, Ext.names[t.id.split(':')[1]]].filter(Boolean).join(', '))}</p>${kept ? `<button class="it" data-do="extName" data-k="${esc(t.id)}">${ic('edit')}Переименовать</button>` : `<button class="it" data-do="extKeep" data-k="${esc(t.id)}">${ic('plus')}Сохранить на главную</button>`}${/^https:/.test(t.page || '') ? `<a class="it" style="color:inherit;text-decoration:none" href="${esc(t.page)}" target="_blank" rel="noopener">${ic('link')}Открыть в сервисе</a>` : ''}${kept ? `<button class="it" data-do="extDel" data-k="${esc(t.id)}">${ic('bin')}Убрать с главной</button>` : ''}`); },
+  // Страница исполнителя
+  async artist(p) {
+    const a = p.a, on = Who.has(a), top = () => back + `<div class="hero who">${Who.rec({ ...a, name: a.name })}<div><h1>${esc(a.name)}</h1><div class="row">${p.songs?.length ? `<button class="btn" data-do="whoPlay">${ic('play', 'f sm')}Слушать</button>` : ''}<button class="btn alt" data-do="whoFav">${Who.has(a) ? 'Убрать из своих' : 'В свои артисты'}</button></div></div></div>`;
+    const body = () => { this.tracks = p.songs || []; this.html(top() + (p.songs ? p.songs.length ? `<section class="hsec"><h2>Популярное</h2><div class="list">${p.songs.slice(0, this.max > 200 || p.all ? 40 : 10).map((t, i) => `<div class="tr${P.cur?.id === t.id ? ' cur' : ''}" data-id="${esc(t.id)}" data-n="${i}" data-src="hit"><button class="go">${art(t)}<span class="tx"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></span></button>${t.kind === 'hit' && t.page ? `<a class="shop" href="${esc(t.page)}" target="_blank" rel="noopener">iTunes</a>` : ''}<button class="ib" data-do="menu" aria-label="Действия: ${esc(t.title)}">${ic('more')}</button></div>`).join('')}</div>${p.songs.length > 10 && !p.all ? '<button class="btn alt" data-do="whoAll" style="margin-top:12px">Показать все</button>' : ''}<p class="note" style="margin-top:12px">Песни и отрывки предоставлены iTunes, целиком играет клип с Rutube.</p></section>` : `<p class="note">Песни не загрузились.</p><button class="btn alt" data-do="hitClips" data-k="${esc(a.name)}" style="margin-bottom:20px">Поискать клипы</button>` : '<div class="spin"></div>') + `<section class="hsec"><h2>Похожие</h2><div class="recs">${p.sim ? p.sim.slice(0, 18).map(x => Who.rec(x)).join('') || '<p class="note">Похожих не нашлось.</p>' : '<div class="spin"></div>'}</div></section>`); Who.watch($('#view')); this.hydrate(); Ext.draw(); };
+    body(); if (p.songs && p.sim || p.busy) return; p.busy = true; const upd = () => this.page === p && body();
+    await Promise.all([p.songs || Who.songs(a).catch(() => []).then(l => { p.songs = l; upd(); }), p.sim || Who.like(a).catch(() => []).then(l => { p.sim = l; upd(); })]); p.busy = false;
+  },
   hitMenu(t) {
     const q = encodeURIComponent(`${t.artist} ${t.title}`), go = (u, n) => `<a class="it" style="color:inherit;text-decoration:none" href="${esc(u)}" target="_blank" rel="noopener">${ic('link')}${n}</a>`;
     this.sheet(`<h3>${esc(t.title)}</h3><p class="note">${esc(t.artist)}</p><button class="it" data-do="hitClips" data-k="${esc(t.artist + ' ' + t.title)}">${ic('find')}Все клипы с этой песней</button>${t.url ? `<button class="it" data-do="hitPeek" data-k="${esc(t.id)}">${ic('play')}Отрывок 30 секунд</button>` : ''}${go('https://vkvideo.ru/?q=' + q, 'Найти на VK Видео')}${go('https://www.youtube.com/results?search_query=' + q, 'YouTube')}${go('https://music.yandex.ru/search?text=' + q, 'Яндекс Музыка')}${go('https://open.spotify.com/search/' + q, 'Spotify')}${t.page ? go(t.page, 'iTunes и Apple Music') : ''}<button class="it" data-do="hitFind" data-k="${esc(t.artist)}">${ic('find')}Поискать артиста на Audius</button>`);
@@ -119,12 +134,13 @@ const UI = {
   found(r) {
     if (r.needKey) { $('#res').innerHTML = `<div class="empty"><h3>Нужен ключ Jamendo</h3><p>Он бесплатный: заведи аккаунт разработчика на devportal.jamendo.com, создай приложение и вставь его Client ID в настройках.</p><button class="btn" data-do="toset">Открыть настройки</button></div>`; return; }
     this.tracks = r.tracks || [];
+    if (r.who) { $('#res').innerHTML = r.who.length ? `<div class="recs">${r.who.map(a => Who.rec(a)).join('')}</div>` : '<p class="note">Никого не нашлось. Попробуй написать иначе, например латиницей.</p>'; return Who.watch($('#res')); }
     $('#res').innerHTML = r.albums ? r.albums.length ? `<div class="grid">${r.albums.map((a, i) => `<button class="card" data-do="album" data-n="${i}">${cover(a.art, a.title)}<b>${esc(a.title)}</b><small>${esc(a.artist)}</small></button>`).join('')}</div>` : '<p class="note">Ничего не нашлось. Попробуй другое слово, лучше по-английски.</p>' : r.tracks.length ? list(r.tracks) : '<p class="note">Ничего не нашлось. Попробуй другое слово или источник.</p>'; this.hydrate();
   },
 
   /* ── альбом, подкаст, плейлист ── */
   async v_page() {
-    const p = this.page; this.list = null; if (p.type === 'list') return this.playlist(p);
+    const p = this.page; this.list = null; if (p.type === 'list') return this.playlist(p); if (p.type === 'artist') return this.artist(p);
     const a = p.album, pod = a.src === 'podcast', top = back + `<div class="hero">${cover(a.art, a.title)}<div><h1>${esc(a.title)}</h1><p class="mute">${esc([a.artist, a.year].filter(Boolean).join(', '))}</p>${a.lic ? `<a href="${esc(a.lic)}" target="_blank" rel="noopener" class="on">Лицензия</a>` : ''}</div></div>`;
     if (!p.tracks) {
       this.html(top + '<div class="spin"></div>');
@@ -262,8 +278,11 @@ const ACT = {
   land: b => { UI.hit.cc = b.dataset.k; UI.hit.all = false; DB.put('kv', b.dataset.k, 'land').catch(() => {}); $$('[data-do=land]').forEach(x => x.setAttribute('aria-pressed', x === b)); UI.hitChart(); },
   hitRadio: b => { const t = UI.hit.radio[b.dataset.n]; P.cur?.id === t.id ? P.toggle() : P.playList(UI.hit.radio, +b.dataset.n); },
   hitPeek: b => { $('#dlg').close(); Ext.close(); P.peek(Lib.get(b.dataset.k)); }, hitClips: b => { $('#dlg').close(); UI.find.src = 'clips'; UI.find.q.clips = b.dataset.k; delete UI.find.res.clips; UI.go('find'); },
+  artist: b => { $('#who')?.close(); const a = Who.mem.get(b.dataset.k); if (a && UI.page?.a !== a) UI.open({ type: 'artist', a }); }, whoOpen: () => Who.open(), whoAll: () => { UI.page.all = true; UI.draw(); },
+  whoFav: async () => { const on = await Who.toggle(UI.page.a); UI.mine = null; toast(on ? 'Добавлено в свои артисты' : 'Убрано из своих артистов'); UI.refresh(); }, whoPlay: () => { toast('Ищу клипы'); Ext.run(UI.tracks); },
+  whoMix: async b => { b.disabled = true; toast('Собираю микс'); const l = await Who.mix().catch(() => []); b.disabled = false; if (!l.length) return toast('Песни не загрузились. Проверь интернет и попробуй ещё раз'); Ext.run(l); },
   extPlay: b => Ext.start(Lib.get(b.dataset.k), Ext.saved()), extMenu: b => UI.extMenu(Lib.get(b.dataset.k)),
-  extKeep: async b => { $('#dlg').close(); await Lib.keep(Lib.get(b.dataset.k)); toast('Сохранено в «Хитах»'); }, extDel: async b => { $('#dlg').close(); await Lib.remove(Lib.get(b.dataset.k)); UI.refresh(); toast('Убрано'); },
+  extKeep: async b => { $('#dlg').close(); await Lib.keep(Lib.get(b.dataset.k)); toast('Сохранено на главной'); }, extDel: async b => { $('#dlg').close(); await Lib.remove(Lib.get(b.dataset.k)); UI.refresh(); toast('Убрано'); },
   extName: async b => { const t = Lib.get(b.dataset.k), n = await UI.ask('Название', t.title); if (n) { t.title = n; t.et = Date.now(); await Lib.keep(t); UI.refresh(); } },
   async extAdd() {
     const d = UI.sheet(`<form><h3>Ссылка из сервиса</h3><p class="note" id="exH">Скопируй ссылку через «Поделиться». Подойдёт и HTML-код плеера.</p><label>Ссылка<input type="text" id="exL" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://"></label><label>Название<input type="text" id="exNm" autocomplete="off" placeholder="Например, хиты из Яндекса"></label><div class="row"><button class="btn">Добавить</button><button type="button" class="btn alt" data-do="shut">Отмена</button></div></form>`); $('#exL').focus();
@@ -330,6 +349,6 @@ addEventListener('hashchange', () => UI.route()); for (const n of ['online', 'of
 (async () => {
   P.on = { change: () => UI.sync(), tick: () => UI.tick(), say: toast }; P.init(); UI.buildEq(); await Lib.load(); await P.restore(); const s = await DB.get('kv', 'src').catch(() => 0); if (Sources[s]) UI.find.src = s; const cc = await DB.get('kv', 'land').catch(() => 0); if (Hits.lands[cc]) UI.hit.cc = cc;
   Ext.init(); Sync.on = () => UI.linkUI(); Disc.init(); UI.route(); UI.sync(); document.fonts?.ready.then(() => { Disc.dirty = true; });
-  Sync.init();
+  Sync.init(); if (!Who.chosen().length && !await DB.get('kv', 'who').catch(() => 1)) Who.open();
   if (!PREVIEW && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
 })();

@@ -62,9 +62,14 @@ const Ext = {
   },
   tell(m) { $('#exF iframe')?.contentWindow?.postMessage(JSON.stringify(m), 'https://rutube.ru'); },
   close() { this.token++; this.cur = null; $('#exF').replaceChildren(); this.draw(); },
-  async step(d) {
-    const from = this.i; for (let n = from + d, tries = 0; n >= 0 && n < this.list.length && tries < 6; n += d, tries++) { const r = await this.start(this.list[n], this.list); if (r !== 'none') return; }
-    toast(d > 0 ? 'Дальше клипов не нашлось' : 'Это первый клип');
+  // Включить список с первой песни, у которой нашёлся клип. Если клипов нет совсем, играет отрывок.
+  async run(list) {
+    this.list = list; this.i = -1; if (await this.step(1, true)) return; const t = list.find(x => x.kind === 'hit' && x.url);
+    if (t) P.peek(t); toast((this.dead ? 'Rutube не отвечает' : 'Клипы целиком не нашлись') + (t ? ', играю отрывок' : ''));
+  },
+  async step(d, quiet) {
+    const from = this.i; for (let n = from + d, tries = 0; n >= 0 && n < this.list.length && tries < 6; n += d, tries++) { const r = await this.start(this.list[n], this.list); if (r !== 'none') return true; if (this.dead) break; }
+    if (!quiet) toast(d > 0 ? 'Дальше клипов не нашлось' : 'Это первый клип');
   },
   draw() {
     const c = this.cur, b = $('#ext'); b.hidden = !c; document.body.classList.toggle('ext', !!c); $$('#view .tr').forEach(r => r.classList.toggle('on-ext', !!c && [c.t.id, c.c.id].includes(r.dataset.id))); if (!c) return;
