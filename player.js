@@ -65,7 +65,7 @@ const P = {
   peek(t) { const b = this.cur && this.cur.kind !== 'hit' ? { queue: this.queue, order: this.order, i: this.i, pos: this.live ? 0 : this.el.getAttribute('src') ? this.time() : this.resumeAt || 0, want: this.want } : this.back; this.playList([t]); this.back = b; },
   unpeek() { const b = this.back; this.back = null; if (!b) { this.want = false; return this.say(); } Object.assign(this, { queue: b.queue, order: b.order, i: b.i, cur: b.queue[b.i] }); return this.load(b.want, b.pos); },
   playList(tracks, at = 0) {
-    const t = tracks[at]; if (!t) return; this.back = null;
+    const t = tracks[at]; if (!t) return; this.back = null; if (t.kind === 'ext') return void Ext.start(t, tracks);
     this.order = tracks.slice(Math.max(0, at - 200), at + 400); this.queue = [...this.order]; this.i = this.queue.indexOf(t);
     if (this.shuffle) this.mix(); this.fails = 0; this.start();
   },

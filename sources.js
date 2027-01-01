@@ -21,6 +21,10 @@ const either = url => getJSON(url).catch(() => getScript(url));
 async function firstOf(list, fn) { let e; for (const x of list) try { return await fn(x); } catch (err) { e = err; } throw e; }
 
 const Sources = {
+  clips: {
+    name: 'Клипы', about: 'Клипы целиком и бесплатно с Rutube. Играют в его плеере, пока экран включён.', hint: 'Артист и песня', chips: ['новинки 2027', 'русский рэп клип', 'поп клип', 'рок клип', 'официальный клип'],
+    async search(q) { return { tracks: await Ext.search(q || 'официальный клип премьера 2027') }; },
+  },
   audius: {
     name: 'Audius', about: 'Треки независимых артистов целиком, без регистрации. Пока строка пустая, показываю популярное за неделю.', hint: 'Артист, трек или жанр',
     chips: ['Electronic', 'Hip-Hop/Rap', 'House', 'Techno', 'Ambient', 'Lo-Fi', 'Rock', 'Drum & Bass'],
@@ -125,7 +129,7 @@ const Hits = {
     return Sources.radio.pick(d, hls).slice(0, 24);
   },
 };
-const KIND = { hit: 'Отрывок 30 секунд, предоставлен iTunes', file: 'Мой файл', audius: 'Audius', archive: 'Internet Archive', radio: 'Радио', podcast: 'Подкаст', jamendo: 'Jamendo', link: 'По ссылке', demo: 'Демо' };
+const KIND = { ext: 'Плеер сервиса', hit: 'Отрывок 30 секунд, предоставлен iTunes', file: 'Мой файл', audius: 'Audius', archive: 'Internet Archive', radio: 'Радио', podcast: 'Подкаст', jamendo: 'Jamendo', link: 'По ссылке', demo: 'Демо' };
 
 // Три коротких демо-трека синтезируются прямо в браузере, чтобы было что послушать до загрузки своих файлов
 async function makeDemos() {
