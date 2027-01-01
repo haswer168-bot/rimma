@@ -82,8 +82,9 @@ const Who = {
   // Популярные песни артиста из каталога iTunes. Играют так же, как чарт: клип целиком, а если его нет, отрывок.
   async songs(a) {
     if (this.songsOf.has(a.k)) return this.songsOf.get(a.k); const own = [];
+    if (Yt.has) try { const y = await Yt.top(a); if (y?.songs.length) { a.stat = y; if (!a.art && y.ch?.art) a.art = y.ch.art; this.songsOf.set(a.k, y.songs); return y.songs; } } catch (e) { console.warn('yt top', e); }
     for (const country of ['DE', 'RU', 'US']) { try { const d = await getScript('https://itunes.apple.com/search?' + Q({ term: a.name, media: 'music', entity: 'song', attribute: 'artistTerm', limit: 40, country }), 9000); for (const x of d.results || []) if (this.near(a.name, x.artistName) > .74 && !own.some(o => this.id(o.title) === this.id(x.trackName))) own.push({ id: 'hit:' + x.trackId, kind: 'hit', title: x.trackName, artist: x.artistName, album: '', duration: 30, url: https(x.previewUrl), art: https(x.artworkUrl100).replace(/\/\d+x\d+bb/, '/300x300bb'), page: https(x.trackViewUrl), canSave: false }); } catch (e) { console.warn('itunes', country, e); } if (own.length > 5) break; }
-    let r = own.slice(0, 30).map(t => Lib.note(t)); if (!r.length) r = (await Ext.search(a.name + ' клип')).filter(t => this.near(a.name, t.title) > .7 || this.near(a.name, t.artist) > .7);
+    let r = own.slice(0, 30).map(t => Lib.note(t)); if (!r.length && Yt.clips) r = (await Ext.search(a.name + ' клип')).filter(t => this.near(a.name, t.title) > .7 || this.near(a.name, t.artist) > .7);
     if (r.length) this.songsOf.set(a.k, r); return r;
   },
 
@@ -103,7 +104,8 @@ const Who = {
 
   /* ── экран выбора ── */
   open() {
-    if ($('#who')) return; const d = document.createElement('dialog'), all = Object.keys(this.groups); d.id = 'who';
+    if ($('#who')) return; if (P.el === P.yt && P.want) P.pause();   // выбор артистов на весь экран закрыл бы окошко YouTube
+    const d = document.createElement('dialog'), all = Object.keys(this.groups); d.id = 'who';
     d.innerHTML = `<div class="wtop"><svg class="wm" role="img" aria-label="RIMMA"><use href="#rimma"/></svg><h1>Кого слушаем?</h1><p>Выбери хотя бы трёх. Нажимаешь на артиста, и рядом появляются похожие.</p><input type="search" id="whoQ" autocomplete="off" spellcheck="false" placeholder="Имя или ник, можно с ошибкой" aria-label="Найти исполнителя"><div class="chips" role="group" aria-label="Жанр"><button data-g="" aria-pressed="true">Все</button>${all.map(g => `<button data-g="${esc(g)}" aria-pressed="false">${esc(g)}</button>`).join('')}</div></div><div class="recs" id="whoL"></div><div class="wend"><span id="whoN" aria-live="polite"></span><button class="btn" id="whoOk">Пропустить</button></div>`;
     document.body.append(d); const L = $('#whoL', d), q = $('#whoQ', d); let group = '', job = 0, timer;
     const show = (l, note) => { const s = new Set(); L.innerHTML = l.filter(a => !s.has(a.k) && s.add(a.k)).map(a => this.rec(a, { pick: 1 })).join('') || `<p class="note">${note}</p>`; L.scrollTop = 0; this.watch(L); };

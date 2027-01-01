@@ -22,8 +22,9 @@ async function firstOf(list, fn) { let e; for (const x of list) try { return awa
 
 const Sources = {
   clips: {
-    name: 'Клипы', about: 'Клипы целиком и бесплатно с YouTube или Rutube. Играют в плеере сервиса, пока экран включён. Для YouTube нужен бесплатный ключ в настройках.', hint: 'Артист и песня', chips: ['новинки 2027', 'русский рэп клип', 'поп клип', 'рок клип', 'официальный клип'],
-    async search(q) { return { tracks: await Ext.search(q || 'официальный клип премьера 2027') }; },
+    get name() { return Yt.clips ? 'Клипы' : 'Песни'; }, hint: 'Артист и песня', get chips() { return Yt.clips ? ['новинки 2027', 'русский рэп клип', 'поп клип', 'рок клип', 'официальный клип'] : ['новинки 2027', 'русский рэп', 'русский поп', 'русский рок', 'инди', 'фонк']; },
+    get about() { return Yt.clips ? 'Клипы целиком и бесплатно с YouTube или Rutube. Играют в плеере сервиса, пока экран включён.' : 'Песни целиком с YouTube: сначала аудиоверсии с обложкой. Их можно лайкать и добавлять в плейлисты. Играют, пока открыта RIMMA.'; },
+    async search(q) { if (Yt.clips) return { tracks: await Ext.search(q || 'официальный клип премьера 2027') }; if (!Yt.has) return { needYt: true }; return { tracks: await Yt.find(q || 'русские хиты 2027') }; },
   },
   who: {
     name: 'Артисты', about: 'Найди исполнителя по имени или нику, можно с ошибкой или русскими буквами. Внутри: его песни и похожие артисты.', hint: 'Имя или ник', chips: ['мияги', 'макан', 'кино', 'weeknd', 'линкин парк', 'бтс'],
@@ -133,7 +134,7 @@ const Hits = {
     return Sources.radio.pick(d, hls).slice(0, 24);
   },
 };
-const KIND = { artist: 'Исполнитель', ext: 'Плеер сервиса', hit: 'Отрывок 30 секунд, предоставлен iTunes', file: 'Мой файл', audius: 'Audius', archive: 'Internet Archive', radio: 'Радио', podcast: 'Подкаст', jamendo: 'Jamendo', link: 'По ссылке', demo: 'Демо' };
+const KIND = { yt: 'YouTube', artist: 'Исполнитель', ext: 'Плеер сервиса', hit: 'Отрывок 30 секунд, предоставлен iTunes', file: 'Мой файл', audius: 'Audius', archive: 'Internet Archive', radio: 'Радио', podcast: 'Подкаст', jamendo: 'Jamendo', link: 'По ссылке', demo: 'Демо' };
 
 // Три коротких демо-трека синтезируются прямо в браузере, чтобы было что послушать до загрузки своих файлов
 async function makeDemos() {

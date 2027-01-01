@@ -103,7 +103,7 @@ const Ext = {
     if (!quiet) toast(d > 0 ? 'Дальше клипов не нашлось' : 'Это первый клип');
   },
   draw() {
-    const c = this.cur, b = $('#ext'); b.hidden = !c; document.body.classList.toggle('ext', !!c); $$('#view .tr').forEach(r => r.classList.toggle('on-ext', !!c && [c.t.id, c.c.id].includes(r.dataset.id))); if (!c) return;
+    const c = this.cur, b = $('#ext'); b.hidden = !c; document.body.classList.toggle('ext', !!c); Yt.show(); $$('#view .tr').forEach(r => r.classList.toggle('on-ext', !!c && [c.t.id, c.c.id].includes(r.dataset.id))); if (!c) return;
     $('#exT').textContent = c.t.title; $('#exA').textContent = [c.t.artist, this.names[c.e.svc]].filter(Boolean).join(', '); $('#exP').hidden = $('#exN').hidden = this.list.length < 2; $('#exP').disabled = this.i < 1; $('#exN').disabled = this.i >= this.list.length - 1;
   },
   init() {
