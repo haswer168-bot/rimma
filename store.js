@@ -156,7 +156,7 @@ const Lib = {
   // Снимок медиатеки: его сохраняет экспорт и им обмениваются связанные устройства
   state() {
     const tracks = [...this.tracks.values()].filter(t => t.kind !== 'demo').map(({ saved, artKey, noFx, off, ...t }) => ({ ...t, has: !!saved, ak: artKey }));
-    return { app: 'rimma', v: 2, tracks, playlists: this.lists.map(p => ({ ...p, items: p.items.filter(i => !i.startsWith('demo:')) })), gone: this.gone };
+    return { app: 'rimma', v: 2, tracks, playlists: this.lists.map(p => ({ ...p, items: p.items.filter(i => !i.startsWith('demo:')) })), gone: this.gone, look: Look.v };
   },
   export() { return JSON.stringify(this.state(), null, 1); },
   async import(text) { await this.merge(JSON.parse(text)); },
@@ -190,6 +190,7 @@ const Lib = {
       }
     }
     for (const [id, at] of gone('l')) { const p = this.lists.find(x => x.id === id); if (p && at > num(p.mt)) { await this.delList(p, at); n++; } else if (!p && !mine.l[id]) mine.l[id] = at; }
+    if (await Look.merge(d.look)) n++;
     this.lists.sort((a, b) => a.created - b.created); await DB.put('kv', mine, 'gone').catch(() => {}); return n;
   },
 };

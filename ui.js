@@ -23,11 +23,11 @@ const UI = {
 
   // переходы: раздел или открытая страница (альбом, подкаст, плейлист)
   route() {
-    const h = location.hash.slice(1) || (Who.chosen().length ? 'hits' : 'lib'), m = h.match(/^open-(\d+)$/), pg = m && this.pages[m[1]];
+    const h = location.hash.slice(1) || (Look.v.start !== 'auto' ? Look.v.start : Who.chosen().length ? 'hits' : 'lib'), m = h.match(/^open-(\d+)$/), pg = m && this.pages[m[1]];
     this.scroll[this.here] = $('#view').scrollTop; this.here = h; this.max = 200;
     this.view = ['lib', 'hits', 'find', 'lists', 'set'].includes(h) ? h : pg ? 'page' : 'lib'; this.page = pg || null;
     $$('nav button').forEach(b => b.dataset.v === (pg ? pg.from : this.view) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-    this.draw(); $('#view').scrollTop = this.scroll[h] || 0;
+    this.draw(); $('#view').scrollTop = this.scroll[h] || 0; Look.pill();
   },
   go(h) { if (location.hash === '#' + h) this.route(); else location.hash = h; $('#deck').classList.remove('open'); },
   open(pg) { pg.from = this.view === 'page' ? this.page.from : this.view; this.pages.push(pg); this.go('open-' + (this.pages.length - 1)); },
@@ -67,11 +67,12 @@ const UI = {
     this.list = null; this.tracks = []; const H = this.hit;
     const mine = '<section class="hsec" id="hA"></section>';
     if (PREVIEW) { this.html(head('Главная') + mine + '<div class="empty"><h3>На пробной странице чарта нет</h3><p>Ей закрыт доступ в интернет. Чарт и хит-радио включаются, когда выложишь плеер на свой адрес.</p></div>'); return this.hitMine(); }
-    this.html(head('Главная', `<button class="btn alt" data-do="hitsNew">${ic('sync', 'sm')}Обновить</button>`) + mine + `<section class="hsec"><h2>Чарт iTunes</h2><div class="chips" role="group" aria-label="Страна">${Object.entries(Hits.lands).map(([k, n]) => `<button data-do="land" data-k="${k}" aria-pressed="${k === H.cc}">${n}</button>`).join('')}</div><div id="hC"></div></section>
-      <section class="hsec"><h2>Из других сервисов</h2><p class="note">Вставь ссылку на песню, клип или плейлист из Яндекс Музыки, SoundCloud, VK Видео, Rutube, YouTube или Spotify, и она будет играть здесь.</p><div id="hE"></div></section>
-      <section class="hsec"><h2>Хит-радио</h2><p class="note">Популярные песни целиком, в прямом эфире.</p><div id="hR"></div></section>
-      <section class="hsec"><h2>Новые имена</h2><p class="note">Популярное за неделю на Audius. Треки играют целиком и бесплатно.</p><div id="hF"></div></section>`);
-    this.hitMine(); this.hitExt(); this.hitRadio(); this.hitChart(); this.hitFresh(); Ext.draw();
+    this.html(head('Главная', `<button class="btn alt" data-do="hitsNew">${ic('sync', 'sm')}Обновить</button>`) + Look.v.order.filter(k => !Look.v.hide.includes(k)).map(k => ({
+      mine, chart: `<section class="hsec"><h2>Чарт iTunes</h2><div class="chips" role="group" aria-label="Страна">${Object.entries(Hits.lands).map(([k, n]) => `<button data-do="land" data-k="${k}" aria-pressed="${k === H.cc}">${n}</button>`).join('')}</div><div id="hC"></div></section>`,
+      ext: '<section class="hsec"><h2>Из других сервисов</h2><p class="note">Вставь ссылку на песню, клип или плейлист из Яндекс Музыки, SoundCloud, VK Видео, Rutube, YouTube или Spotify, и она будет играть здесь.</p><div id="hE"></div></section>',
+      radio: '<section class="hsec"><h2>Хит-радио</h2><p class="note">Популярные песни целиком, в прямом эфире.</p><div id="hR"></div></section>',
+      fresh: '<section class="hsec"><h2>Новые имена</h2><p class="note">Популярное за неделю на Audius. Треки играют целиком и бесплатно.</p><div id="hF"></div></section>' })[k]).join('') || '<p class="note">На главной всё скрыто. Вернуть разделы можно в настройках, пункт «Оформление».</p>');
+    const on = (id, f) => $(id) && f.call(this); on('#hA', this.hitMine); on('#hE', this.hitExt); on('#hR', this.hitRadio); on('#hC', this.hitChart); on('#hF', this.hitFresh); Ext.draw();
   },
   hole: (what, again) => `<p class="note">${navigator.onLine ? what + ' не отвечает. Проверь интернет или попробуй позже.' : 'Нет интернета.'}</p><button class="btn alt" data-do="${again}">Повторить</button>`,
   async part(id, key, get, draw, name) {   // кусок страницы грузится сам по себе: если один каталог молчит, остальные работают
@@ -140,7 +141,7 @@ const UI = {
 
   /* ── альбом, подкаст, плейлист ── */
   async v_page() {
-    const p = this.page; this.list = null; if (p.type === 'list') return this.playlist(p); if (p.type === 'artist') return this.artist(p);
+    const p = this.page; this.list = null; if (p.type === 'list') return this.playlist(p); if (p.type === 'artist') return this.artist(p); if (p.type === 'look') return this.html(Look.page());
     const a = p.album, pod = a.src === 'podcast', top = back + `<div class="hero">${cover(a.art, a.title)}<div><h1>${esc(a.title)}</h1><p class="mute">${esc([a.artist, a.year].filter(Boolean).join(', '))}</p>${a.lic ? `<a href="${esc(a.lic)}" target="_blank" rel="noopener" class="on">Лицензия</a>` : ''}</div></div>`;
     if (!p.tracks) {
       this.html(top + '<div class="spin"></div>');
@@ -164,7 +165,7 @@ const UI = {
   async v_set() {
     this.list = null; const key = await DB.get('kv', 'jamendo').catch(() => '') || '', yt = await DB.get('kv', 'youtube').catch(() => '') || '', e = await navigator.storage?.estimate?.().catch(() => null), app = matchMedia('(display-mode:standalone)').matches || navigator.standalone, n = [...Lib.tracks.values()].filter(t => t.saved).length; if (this.view !== 'set') return;
     const mb = b => b > 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' ГБ' : Math.round(b / 1e6) + ' МБ';
-    this.html(head('Настройки') + (Sync.can() ? '<section class="set" id="syncBox"></section>' : '') + (app || PREVIEW ? '' : `<section class="set"><h3>Поставить как приложение</h3>${IOS ? '<ol><li>Открой эту страницу в Safari</li><li>Нажми «Поделиться», потом «На экран Домой»</li><li>Запускай RIMMA с иконки, там же добавляй музыку</li></ol><p class="mute">Музыку добавляй уже из приложения: у него своё хранилище, отдельное от вкладки Safari.</p>' : '<p>В Chrome или Edge нажми значок установки справа в адресной строке. Плеер откроется отдельным окном и будет работать без интернета.</p>'}</section>`) +
+    this.html(head('Настройки') + `<section class="set"><h3>Оформление</h3><p>Цвета, жидкое стекло, фон, пластинка, шрифты и состав главной.</p><div class="row"><button class="btn" data-do="look">${ic('look', 'sm')}Настроить вид</button></div></section>` + (Sync.can() ? '<section class="set" id="syncBox"></section>' : '') + (app || PREVIEW ? '' : `<section class="set"><h3>Поставить как приложение</h3>${IOS ? '<ol><li>Открой эту страницу в Safari</li><li>Нажми «Поделиться», потом «На экран Домой»</li><li>Запускай RIMMA с иконки, там же добавляй музыку</li></ol><p class="mute">Музыку добавляй уже из приложения: у него своё хранилище, отдельное от вкладки Safari.</p>' : '<p>В Chrome или Edge нажми значок установки справа в адресной строке. Плеер откроется отдельным окном и будет работать без интернета.</p>'}</section>`) +
       `<section class="set"><h3>Память</h3><p>На устройстве ${tr(n)}${e?.usage ? `, занято ${mb(e.usage)}` : ''}${e?.quota ? ` из доступных ${mb(e.quota)}` : ''}.</p><p class="mute">Музыка лежит только в этом браузере. Если очистить данные сайта, она удалится, поэтому исходные файлы лучше сохранить.</p></section>` +
       (PREVIEW ? '' : `<section class="set"><h3>Запасная копия</h3><p>Файл хранит плейлисты, лайки и найденное в каталогах, без самих песен. Пригодится, если устройства не могут связаться или ты сменил телефон.</p><div class="row"><button class="btn" data-do="export">Сохранить в файл</button><button class="btn alt" data-do="import">Загрузить из файла</button></div></section>
       <section class="set" id="ytBox"><h3>Ключ YouTube</h3><p>С ним песни из чарта и у артистов играют клипом с YouTube. Ключ бесплатный, хватает на 100 поисков в день, найденные клипы запоминаются.</p><ol><li>Открой <a class="on" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3 в Google Cloud</a>, создай проект и нажми Enable</li><li>В разделе Credentials создай API key</li><li>В настройках ключа выбери Websites и впиши <b>${esc(location.origin)}/*</b>, в API restrictions оставь только YouTube Data API v3</li></ol><form class="field" id="ytF" style="margin:0"><input type="text" id="ytKey" autocomplete="off" spellcheck="false" aria-label="Ключ YouTube" placeholder="API key" value="${esc(yt)}"><button class="btn">Сохранить ключ</button></form><p class="mute" id="ytN">Ключ хранится только на этом устройстве.</p></section>
@@ -193,7 +194,7 @@ const UI = {
     $('#mini').hidden = !t; $('#nMore').disabled = !t; $('#nLike').disabled = !t || t.kind === 'hit'; $('#vol').value = P.vol * 100; $('#vol').style.setProperty('--v', P.vol * 100 + '%');
     if (t) {
       $('#nT').textContent = t.title; $('#nA').textContent = P.busy ? 'Загружаю…' : t.kind === 'hit' ? 'Отрывок iTunes. ' + t.artist : [t.artist, t.album].filter(Boolean).join(', ') || KIND[t.kind]; $('#nLike svg').classList.toggle('f', !!t.liked); $('#nLike').setAttribute('aria-label', t.liked ? 'Убрать из любимого' : 'В любимое'); document.title = P.want ? `${t.title} · RIMMA` : 'RIMMA';
-      const key = t.id + t.title + t.artist; if (this.shown !== key) { this.shown = key; $('#miniOpen').innerHTML = `${art(t)}<span class="tt"><b>${esc(t.title)}</b><small>${esc(t.artist || KIND[t.kind])}</small></span>`; this.hydrate($('#mini')); Disc.track(t); }
+      const key = t.id + t.title + t.artist; if (this.shown !== key) { this.shown = key; $('#miniOpen').innerHTML = `${art(t)}<span class="tt"><b>${esc(t.title)}</b><small>${esc(t.artist || KIND[t.kind])}</small></span>`; this.hydrate($('#mini')); Disc.track(t); Look.track(t); }
       $$('#view .tr').forEach(r => r.classList.toggle('cur', r.dataset.id === t.id)); $$('#hR .card').forEach(r => r.classList.toggle('cur', r.dataset.rid === t.id));
     }
     this.queue(); this.fxUI(); this.tick();
@@ -275,10 +276,12 @@ const ACT = {
     const d = UI.sheet(`<h3>Добавить музыку</h3><button class="it" data-a="files">${ic('plus')}Файлы с устройства</button>${IOS ? '' : `<button class="it" data-a="dir">${ic('dir')}Папку целиком</button>`}${PREVIEW ? '' : `<button class="it" data-a="url">${ic('link')}Ссылку на аудио или радиопоток</button>`}`);
     d.onclick = async e => { if (e.target === d) return d.close(); const k = e.target.closest('[data-a]')?.dataset.a; if (!k) return; d.onclick = null; if (k === 'files') $('#pick').click(); if (k === 'dir') $('#pickDir').click(); d.close(); if (k !== 'url') return; const u = await UI.ask('Ссылка на аудио', '', 'Добавить', 'url', 'Прямой адрес файла или потока, который начинается с https'); if (!u) return; if (!/^https:\/\//.test(u)) return toast('Нужен адрес, который начинается с https'); const t = Lib.note({ id: 'url:' + u, kind: 'link', title: Tags.fromName(decodeURIComponent(new URL(u).pathname.split('/').pop() || '') || new URL(u).hostname).title, artist: new URL(u).hostname, album: '', duration: 0, url: u, canSave: true }); t.inLib = true; await Lib.keep(t); UI.refresh(); P.playList([t]); };
   },
-  hitsNew: () => { const H = UI.hit; H.radio = H.fresh = null; UI.hitRadio(); UI.hitFresh(); UI.hitChart(true); }, hitsAll: () => { UI.hit.all = true; UI.hitDraw(); },
+  hitsNew: () => { const H = UI.hit; H.radio = H.fresh = null; if ($('#hR')) UI.hitRadio(); if ($('#hF')) UI.hitFresh(); if ($('#hC')) UI.hitChart(true); }, hitsAll: () => { UI.hit.all = true; UI.hitDraw(); },
   land: b => { UI.hit.cc = b.dataset.k; UI.hit.all = false; DB.put('kv', b.dataset.k, 'land').catch(() => {}); $$('[data-do=land]').forEach(x => x.setAttribute('aria-pressed', x === b)); UI.hitChart(); },
   hitRadio: b => { const t = UI.hit.radio[b.dataset.n]; P.cur?.id === t.id ? P.toggle() : P.playList(UI.hit.radio, +b.dataset.n); },
   hitPeek: b => { $('#dlg').close(); Ext.close(); P.peek(Lib.get(b.dataset.k)); }, hitClips: b => { $('#dlg').close(); UI.find.src = 'clips'; UI.find.q.clips = b.dataset.k; delete UI.find.res.clips; UI.go('find'); },
+  look: () => UI.open({ type: 'look' }), lkPhoto: () => $('#pickImg').click(), lkLucky: async () => { ACT.undo ||= { ...Look.v }; await Look.set(Look.lucky()); Look.again(); toast('Не нравится? Нажми ещё раз или верни вид ниже'); },
+  lkReset: async () => { await Look.set({ ...Look.base }); Look.again(); toast('Вид как в начале'); }, lkSave: async () => { const n = await UI.ask('Название вида', '', 'Сохранить'); if (!n) return; Look.saved = [...Look.saved, { name: n.slice(0, 30), v: { ...Look.v } }].slice(-12); await DB.put('kv', Look.saved, 'looks'); Look.again(); toast('Вид сохранён'); },
   artist: b => { $('#who')?.close(); const a = Who.mem.get(b.dataset.k); if (a && UI.page?.a !== a) UI.open({ type: 'artist', a }); }, whoOpen: () => Who.open(), whoAll: () => { UI.page.all = true; UI.draw(); },
   whoFav: async () => { const on = await Who.toggle(UI.page.a); UI.mine = null; toast(on ? 'Добавлено в свои артисты' : 'Убрано из своих артистов'); UI.refresh(); }, whoPlay: () => { toast('Ищу клипы'); Ext.run(UI.tracks); },
   whoMix: async b => { b.disabled = true; toast('Собираю микс'); const l = await Who.mix().catch(() => []); b.disabled = false; if (!l.length) return toast('Песни не загрузились. Проверь интернет и попробуй ещё раз'); Ext.run(l); },
@@ -344,6 +347,7 @@ $('#nLike').onclick = async () => { toast(await Lib.like(P.cur) ? 'Добавл�
 $('#miniOpen').onclick = () => { $('#deck').classList.add('open'); Disc.fit(); $('#deckClose').focus(); }; $('#deckClose').onclick = () => { $('#deck').classList.remove('open'); $('#miniOpen').focus(); };
 $('#sleep').onclick = () => { const d = UI.sheet(`<h3>Остановить музыку</h3>${[15, 30, 45, 60].map(m => `<button class="it" data-m="${m}">Через ${m} минут</button>`).join('')}<button class="it" data-m="end">Когда закончится трек</button>${P.sleepAt || P.sleepEnd ? '<button class="it" data-m="0">Выключить таймер</button>' : ''}`); d.onclick = e => { if (e.target === d) return d.close(); const m = e.target.closest('[data-m]')?.dataset.m; if (m === undefined) return; P.sleepEnd = m === 'end'; P.sleepAt = +m ? Date.now() + m * 60000 : 0; d.onclick = null; d.close(); UI.sync(); }; };
 for (const i of ['pick', 'pickDir']) $('#' + i).onchange = e => { const f = [...e.target.files]; e.target.value = ''; UI.files(f); };
+$('#pickImg').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await Look.wall(f); if (UI.page?.type === 'look') Look.again(); } catch (x) { console.warn(x); toast('Это фото не открылось, попробуй JPEG или PNG'); } };
 $('#pickJson').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) try { await Lib.import(await f.text()); toast('Плейлисты и лайки загружены'); UI.go('lists'); } catch (x) { console.warn(x); toast('Файл не подошёл. Нужен rimma.json, сохранённый в настройках'); } };
 document.addEventListener('keydown', e => {
   if (e.target.matches?.('input:not([type=range]),select,textarea') || $('#dlg').open || e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code;
@@ -356,7 +360,7 @@ document.addEventListener('error', e => { if (e.target.matches?.('.art img')) e.
 addEventListener('hashchange', () => UI.route()); for (const n of ['online', 'offline']) addEventListener(n, () => { toast(n === 'online' ? 'Интернет вернулся' : 'Нет интернета: играют скачанные треки'); UI.refresh(); });
 
 (async () => {
-  P.on = { change: () => UI.sync(), tick: () => UI.tick(), say: toast }; P.init(); UI.buildEq(); await Lib.load(); await P.restore(); const s = await DB.get('kv', 'src').catch(() => 0); if (Sources[s]) UI.find.src = s; const cc = await DB.get('kv', 'land').catch(() => 0); if (Hits.lands[cc]) UI.hit.cc = cc;
+  P.on = { change: () => UI.sync(), tick: () => UI.tick(), say: toast }; P.init(); UI.buildEq(); await Lib.load(); await Look.load(); await P.restore(); const s = await DB.get('kv', 'src').catch(() => 0); if (Sources[s]) UI.find.src = s; const cc = await DB.get('kv', 'land').catch(() => 0); if (Hits.lands[cc]) UI.hit.cc = cc;
   Ext.init(); Sync.on = () => UI.linkUI(); Disc.init(); UI.route(); UI.sync(); document.fonts?.ready.then(() => { Disc.dirty = true; });
   Sync.init(); if (!Who.chosen().length && !await DB.get('kv', 'who').catch(() => 1)) Who.open();
   if (!PREVIEW && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));

@@ -15,6 +15,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="style.css">
+<script>try{const l=JSON.parse(localStorage.rimmaLook);document.documentElement.style.cssText=l[0];document.documentElement.className=l[1]}catch{}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -29,6 +30,7 @@
 <symbol id="i-lib" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-hit" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 7-8M14.500 7H20v5.500"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-look" viewBox="0 0 24 24"><path d="M12 3s6.5 6.5 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 9.5 12 3 12 3zM9 15a3 3 0 0 0 3 3"/></symbol>
 <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7M18 12v8M14 16h8"/></symbol>
 <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></symbol>
@@ -46,6 +48,7 @@
 <symbol id="i-sync" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></symbol>
 <symbol id="rimma" viewBox="0 0 246 46"><g fill="none" stroke-linejoin="round"><path d="M6 46V6h17a10.500 10.500 0 0 1 0 21H6M21 27l13 19M52 46V0M70 46V19a13 13 0 0 1 26 0v27M96 19a13 13 0 0 1 26 0v27M140 46V19a13 13 0 0 1 26 0v27M166 19a13 13 0 0 1 26 0v27M210 46V21a15 15 0 0 1 30 0v25M210 33h30" stroke="currentColor" stroke-width="12"/><path d="M6 46V6h17a10.500 10.500 0 0 1 0 21H6M21 27l13 19M52 46V0M70 46V19a13 13 0 0 1 26 0v27M96 19a13 13 0 0 1 26 0v27M140 46V19a13 13 0 0 1 26 0v27M166 19a13 13 0 0 1 26 0v27M210 46V21a15 15 0 0 1 30 0v25M210 33h30" stroke="var(--wm)" stroke-width="8.4"/><path d="M6 46V6h17a10.500 10.500 0 0 1 0 21H6M21 27l13 19M52 46V0M70 46V19a13 13 0 0 1 26 0v27M96 19a13 13 0 0 1 26 0v27M140 46V19a13 13 0 0 1 26 0v27M166 19a13 13 0 0 1 26 0v27M210 46V21a15 15 0 0 1 30 0v25M210 33h30" stroke="currentColor" stroke-width="4.8"/><path d="M6 46V6h17a10.500 10.500 0 0 1 0 21H6M21 27l13 19M52 46V0M70 46V19a13 13 0 0 1 26 0v27M96 19a13 13 0 0 1 26 0v27M140 46V19a13 13 0 0 1 26 0v27M166 19a13 13 0 0 1 26 0v27M210 46V21a15 15 0 0 1 30 0v25M210 33h30" stroke="var(--wm)" stroke-width="1.2"/></g></symbol></defs></svg>
 
+<div id="bg" aria-hidden="true"><canvas id="bgc" hidden></canvas><i></i></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lenses"></defs></svg>
 <div id="app">
 <section class="deck" id="deck" aria-label="Проигрыватель">
   <header>
@@ -56,7 +59,7 @@
       <button role="tab" data-pane="pEq" aria-selected="false">Эквалайзер</button>
     </div>
   </header>
-  <div class="pane" id="pDisc"><svg class="wm" role="img" aria-label="RIMMA"><use href="#rimma"/></svg><div class="stage" id="stage">
+  <div class="pane" id="pDisc"><svg class="wm" role="img" aria-label="RIMMA" preserveAspectRatio="xMinYMid"><use href="#rimma"/></svg><div class="stage" id="stage">
     <canvas id="disc" aria-hidden="true"></canvas>
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <circle cx="90" cy="12" r="8.500" fill="var(--deck2)"/><circle cx="90" cy="12" r="5.200" fill="var(--deckink)"/>
@@ -91,15 +94,15 @@
 <section id="ext" aria-label="Плеер сервиса" hidden><header><span class="tt"><b id="exT"></b><small id="exA"></small></span><button class="ib" id="exP" aria-label="Предыдущий клип"><svg class="i f"><use href="#i-prev"/></svg></button><button class="ib" id="exN" aria-label="Следующий клип"><svg class="i f"><use href="#i-next"/></svg></button><button class="ib" id="exX" aria-label="Закрыть плеер сервиса"><svg class="i"><use href="#i-x"/></svg></button></header><div id="exF"></div></section>
 <div class="mini" id="mini" hidden><button class="open" id="miniOpen" aria-label="Открыть плеер"></button><button class="ib" id="miniPlay" aria-label="Играть"><svg class="i f"><use href="#i-play"/></svg></button><button class="ib" id="miniNext" aria-label="Следующий трек"><svg class="i f"><use href="#i-next"/></svg></button></div>
 <nav aria-label="Разделы">
-  <button data-v="hits"><svg class="i"><use href="#i-hit"/></svg>Главная</button>
-  <button data-v="lib"><svg class="i"><use href="#i-lib"/></svg>Медиатека</button>
-  <button data-v="find"><svg class="i"><use href="#i-find"/></svg>Поиск</button>
-  <button data-v="lists"><svg class="i"><use href="#i-list"/></svg>Плейлисты</button>
-  <button data-v="set"><svg class="i"><use href="#i-set"/></svg>Настройки</button>
+  <button data-v="hits" aria-label="Главная"><svg class="i"><use href="#i-hit"/></svg><span>Главная</span></button>
+  <button data-v="lib" aria-label="Медиатека"><svg class="i"><use href="#i-lib"/></svg><span>Медиатека</span></button>
+  <button data-v="find" aria-label="Поиск"><svg class="i"><use href="#i-find"/></svg><span>Поиск</span></button>
+  <button data-v="lists" aria-label="Плейлисты"><svg class="i"><use href="#i-list"/></svg><span>Плейлисты</span></button>
+  <button data-v="set" aria-label="Настройки"><svg class="i"><use href="#i-set"/></svg><span>Настройки</span></button>
 </nav>
 </div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="drop" hidden>Отпусти файлы, добавлю в медиатеку</div>
-<input type="file" id="pick" multiple hidden accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav"><input type="file" id="pickDir" webkitdirectory multiple hidden><input type="file" id="pickJson" accept=".json,application/json" hidden>
-<script src="p2p.js"></script><script src="store.js"></script><script src="sync.js"></script><script src="sources.js"></script><script src="player.js"></script><script src="disc.js"></script><script src="ext.js"></script><script src="artists.js"></script><script src="ui.js"></script>
+<input type="file" id="pick" multiple hidden accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav"><input type="file" id="pickDir" webkitdirectory multiple hidden><input type="file" id="pickImg" accept="image/*" hidden><input type="file" id="pickJson" accept=".json,application/json" hidden>
+<script src="p2p.js"></script><script src="store.js"></script><script src="sync.js"></script><script src="sources.js"></script><script src="player.js"></script><script src="disc.js"></script><script src="ext.js"></script><script src="artists.js"></script><script src="look.js"></script><script src="ui.js"></script>
 </body>
 </html>
