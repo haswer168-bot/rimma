@@ -63,16 +63,17 @@ const Lib = {
   // Запись о треке одна на весь плеер: повторный поиск не должен терять лайк или скачанный файл
   note(t) { const have = this.get(t.id); if (have) return have; this.seen.set(t.id, t); return t; },
   async keep(t) {
+    Off.stale = true;
     if (!this.tracks.has(t.id)) { t.added = Date.now(); this.tracks.set(t.id, t); delete this.gone.t[t.id]; }
     await DB.put('tracks', t); Sync.changed();
   },
   // lt, et, pt: когда менялись лайк, название и место в подкасте. По ним синхронизация решает, чья правка новее.
-  async like(t) { t.liked = !t.liked; t.lt = Date.now(); if (t.liked) t.inLib = true; await this.keep(t); return t.liked; },
+  async like(t) { t.liked = !t.liked; t.lt = Date.now(); if (t.liked) { t.inLib = true; delete t.stash; } await this.keep(t); if (Wave.on && P.cur === t) Wave.tell(t, t.liked ? .7 : -.7); if (t.liked && Off.auto && t.canSave && t.url && !t.saved && navigator.onLine) this.download(t).then(() => UI.refresh(), e => console.warn('auto save', e)); return t.liked; },
   async putList(p) { p.mt = Date.now(); await DB.put('playlists', p); Sync.changed(); },
   async bury(kind, id, at = Date.now()) { this.gone[kind][id] = at; const old = Date.now() - 180 * 864e5; for (const m of Object.values(this.gone)) for (const k in m) if (m[k] < old) delete m[k]; await DB.put('kv', this.gone, 'gone'); Sync.changed(); },
   async remove(t, at) {
     if (t.kind !== 'demo') await this.bury('t', t.id, at);
-    this.tracks.delete(t.id); Object.assign(t, { inLib: false, liked: false, saved: false });
+    Off.stale = true; this.tracks.delete(t.id); Object.assign(t, { inLib: false, liked: false, saved: false });
     await DB.del('tracks', t.id); await DB.del('blobs', t.id); this.forget(t.id);
     for (const p of this.lists) if (p.items.includes(t.id)) { p.items = p.items.filter(x => x !== t.id); at ? await DB.put('playlists', p) : await this.putList(p); }
     if (t.artKey && ![...this.tracks.values()].some(x => x.artKey === t.artKey)) await DB.del('arts', t.artKey);
@@ -151,12 +152,12 @@ const Lib = {
     if (t.art && !t.artKey) try { const a = await fetch(t.art); if (a.ok) { await DB.put('arts', await Tags.shrink(await a.blob()), t.id); t.artKey = t.id; } } catch { /* обложка останется сетевой */ }
     t.saved = true; t.inLib = true; await this.keep(t);
   },
-  async undownload(t) { t.saved = false; if (t.kind === 'file') t.off = true;   // off: не копировать обратно само
+  async undownload(t) { Off.stale = true; t.saved = false; if (t.kind === 'file') t.off = true;   // off: не копировать обратно само
     await DB.del('blobs', t.id); this.forget(t.id); await DB.put('tracks', t); },
 
   // Снимок медиатеки: его сохраняет экспорт и им обмениваются связанные устройства
   state() {
-    const tracks = [...this.tracks.values()].filter(t => t.kind !== 'demo').map(({ saved, artKey, noFx, off, alts, vid, hit, views, audio, yat, clip, ...t }) => ({ ...t, has: !!saved, ak: artKey }));
+    const tracks = [...this.tracks.values()].filter(t => t.kind !== 'demo' && (!t.stash || t.inLib)).map(({ stash, saved, artKey, noFx, off, alts, vid, hit, views, audio, yat, clip, ...t }) => ({ ...t, has: !!saved, ak: artKey }));
     return { app: 'rimma', v: 2, tracks, playlists: this.lists.map(p => ({ ...p, items: p.items.filter(i => !i.startsWith('demo:')) })), gone: this.gone, look: Look.v };
   },
   export() { return JSON.stringify(this.state(), null, 1); },

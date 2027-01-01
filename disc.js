@@ -26,7 +26,7 @@ const Disc = {
     const a = Math.atan2(dy, dx) - Math.acos((this.L ** 2 + D ** 2 - r ** 2) / (2 * this.L * D));
     this.arm.style.transform = `rotate(${rest ? -8 : (a * 180 / Math.PI - 90).toFixed(2)}deg)`; this.arm.classList.toggle('run', P.want);
   },
-  fit() { const w = this.cv?.clientWidth; if (!w) return; this.cv.width = this.cv.height = Math.round(w * Math.min(2, devicePixelRatio || 1)); this.deck2 = getComputedStyle($('.fader') || document.body, '::before').backgroundColor; this.dirty = true; this.draw(); },
+  fit() { const w = this.cv?.clientWidth; if (!w) return; this.cv.width = this.cv.height = Math.round(w * Math.min(2, devicePixelRatio || 1)); this.deck2 = getComputedStyle($('.probe') || document.body).backgroundColor; this.dirty = true; this.draw(); },
   async track(t) { this.img = null; this.dirty = true; const u = await Lib.art(t); if (!u || P.cur !== t) return; const im = new Image(); im.onload = () => { if (P.cur === t) { this.img = im; this.dirty = true; } }; im.src = u; },
   tick() { if (!this.drag) { const d = P.dur(); this.p = P.live || !d ? 0 : (P.el.getAttribute('src') ? P.time() : P.resumeAt || 0) / d; this.swing(); } this.dirty = true; },
   draw() {

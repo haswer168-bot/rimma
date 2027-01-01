@@ -57,7 +57,7 @@ const Sync = {
     const job = (async () => {
       const data = await this.getA.request({ what: 'file', id: t.id }, { target, timeoutMs: 9e5 }), b = new Blob([data], { type: Tags.mime(t.file || '') });
       if (!b.size || t.kind === 'file' && b.size !== +t.id.split(':').pop()) throw new Error('Файл пришёл не целиком');
-      if (!Lib.tracks.has(t.id)) return; await DB.put('blobs', b, t.id); t.saved = true; t.off = false; await DB.put('tracks', t);
+      if (!Lib.tracks.has(t.id)) return; await DB.put('blobs', b, t.id); t.saved = true; t.off = false; Off.stale = true; await DB.put('tracks', t);
     })().finally(() => this.fly.delete(t.id));
     this.fly.set(t.id, job); return job;
   },

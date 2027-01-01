@@ -74,7 +74,7 @@
   <div class="pane" id="pQueue" hidden><div class="list" id="queue"></div></div>
   <div class="pane" id="pEq" hidden>
     <div class="eqh"><div><b>Эквалайзер и визуализация</b><div id="fxNote" style="font-size:14px"></div></div><button class="sw" id="fx" role="switch" aria-checked="false" aria-label="Эквалайзер и визуализация"></button></div>
-    <div class="chips" id="presets"></div><div class="bands" id="bands"></div>
+    <div class="chips" id="presets"></div><div class="bands" id="bands"></div><p class="eqt">Тяни точку или рисуй линию пальцем. Двойное нажатие на точку сбрасывает её.</p><div class="row" id="eqA"></div><div class="eqh"><div><b>Моно</b><div style="font-size:14px">Удобно, если слушаешь одним наушником</div></div><button class="sw" id="mono" role="switch" aria-checked="false" aria-label="Моно"></button></div>
   </div>
   <div class="now"><div><h2 id="nT">Поставь пластинку</h2><p id="nA">Выбери трек в медиатеке или найди новый</p></div>
     <button class="ib" id="nLike" aria-label="В любимое" disabled><svg class="i"><use href="#i-heart"/></svg></button>
@@ -105,7 +105,7 @@
 </div>
 <div id="ytWin" hidden></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="bgb" role="region" aria-label="Фоновая музыка" hidden><span id="bgT"></span><button class="btn" id="bgGo">Продолжить</button><button class="ib" id="bgX" aria-label="Оставить как есть"><svg class="i sm"><use href="#i-x"/></svg></button></div><div id="drop" hidden>Отпусти файлы, добавлю в медиатеку</div>
-<input type="file" id="pick" multiple hidden accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav"><input type="file" id="pickDir" webkitdirectory multiple hidden><input type="file" id="pickSp" multiple hidden accept=".zip,.json,.csv,application/zip,application/json,text/csv"><input type="file" id="pickImg" accept="image/*" hidden><input type="file" id="pickJson" accept=".json,application/json" hidden>
-<script src="p2p.js"></script><script src="store.js"></script><script src="sync.js"></script><script src="sources.js"></script><script src="player.js"></script><script src="disc.js"></script><script src="ext.js"></script><script src="artists.js"></script><script src="look.js"></script><script src="yt.js"></script><script src="albums.js"></script><script src="bg.js"></script><script src="spotify.js"></script><script src="ui.js"></script>
+<input type="file" id="pick" multiple hidden accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav"><input type="file" id="pickDir" webkitdirectory multiple hidden><input type="file" id="pickOne" hidden accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav"><input type="file" id="pickSp" multiple hidden accept=".zip,.json,.csv,application/zip,application/json,text/csv"><input type="file" id="pickImg" accept="image/*" hidden><input type="file" id="pickJson" accept=".json,application/json" hidden>
+<script src="p2p.js"></script><script src="store.js"></script><script src="sync.js"></script><script src="sources.js"></script><script src="player.js"></script><script src="disc.js"></script><script src="ext.js"></script><script src="artists.js"></script><script src="look.js"></script><script src="yt.js"></script><script src="albums.js"></script><script src="bg.js"></script><script src="spotify.js"></script><script src="wave.js"></script><script src="offline.js"></script><script src="eq.js"></script><script src="ui.js"></script>
 </body>
 </html>

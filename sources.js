@@ -38,20 +38,20 @@ const Sources = {
       const d = await firstOf(this.hosts, async h => ({ h, r: await getJSON(`${h}/v1/tracks/${q ? 'search' : 'trending'}?${Q(q ? { query: q, limit: 40, app_name: 'RIMMA' } : { time: 'week', limit: 40, app_name: 'RIMMA' })}`) }));
       return { tracks: this.map(d) };
     },
-    async top(genre) { return this.map(await firstOf(this.hosts, async h => ({ h, r: await getJSON(`${h}/v1/tracks/trending?${Q({ genre, time: 'month', limit: 40, app_name: 'RIMMA' })}`) }))); },
+    async top(genre, time = 'month') { return this.map(await firstOf(this.hosts, async h => ({ h, r: await getJSON(`${h}/v1/tracks/trending?${Q({ genre, time, limit: 40, app_name: 'RIMMA' })}`) }))); },
     map(d) {
       return (d.r.data || []).filter(t => t.is_streamable !== false && !t.is_delete).map(t => ({
         id: 'au:' + t.id, kind: 'audius', title: t.title, artist: t.user?.name || '', album: '', duration: t.duration || 0,
         url: `${d.h}/v1/tracks/${encodeURIComponent(t.id)}/stream?app_name=RIMMA`, art: https(t.artwork?.['480x480'] || t.artwork?.['150x150']),
-        page: t.permalink ? 'https://audius.co' + t.permalink : '', canSave: !!(t.is_downloadable ?? t.downloadable),
+        page: t.permalink ? 'https://audius.co' + t.permalink : '', canSave: !!(t.is_downloadable ?? t.downloadable) && !t.is_download_gated && !t.is_stream_gated, mood: t.mood || '',
       }));
     },
   },
   archive: {
     name: 'Архив', about: 'Internet Archive: нетлейблы, альбомы под Creative Commons и концертные записи групп, которые разрешили их выкладывать.', hint: 'Группа, жанр, альбом',
     chips: ['ambient', 'jazz', 'electronic', 'post-rock', 'techno', 'folk', 'chiptune', 'dub'],
-    async search(q) {
-      const w = q.replace(/[^\p{L}\p{N}\s-]/gu, ' ').trim(), free = '(licenseurl:(*creativecommons.org*) OR collection:(netlabels OR etree))';
+    async search(q, calm) {   // calm: только нетлейблы, без многочасовых концертов
+      const w = q.replace(/[^\p{L}\p{N}\s-]/gu, ' ').trim(), free = calm ? 'collection:netlabels' : '(licenseurl:(*creativecommons.org*) OR collection:(netlabels OR etree))';
       const u = 'https://archive.org/advancedsearch.php?' + Q({ q: `${w ? `(${w}) AND ` : 'collection:netlabels AND '}mediatype:(audio OR etree) AND ${free}`, rows: 40, page: 1, output: 'json', 'sort[]': 'downloads desc' }) + ['identifier', 'title', 'creator', 'licenseurl', 'year'].map(f => '&fl[]=' + f).join('');
       const d = await either(u), one = x => Array.isArray(x) ? x[0] : x;
       return { albums: (d.response?.docs || []).map(a => ({ src: 'archive', id: a.identifier, title: one(a.title) || a.identifier, artist: one(a.creator) || '', year: one(a.year), lic: https(one(a.licenseurl)), art: 'https://archive.org/services/img/' + encodeURIComponent(a.identifier) })) };

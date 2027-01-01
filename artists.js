@@ -123,11 +123,6 @@ const Who = {
     base(); count(); d.tabIndex = -1; d.showModal(); d.focus({ preventScroll: true });
   },
 
-  // Микс: по несколько песен от выбранных артистов и одного-двух похожих
-  async mix() {
-    const sh = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), c = sh(this.chosen()).slice(0, 7); const extra = (await Promise.all(c.slice(0, 2).map(a => this.like(a).catch(() => [])))).map(l => l[Math.floor(Math.random() * Math.min(5, l.length))]).filter(Boolean);
-    return sh((await Promise.all([...c, ...extra].map(a => Mixes.songs(a).then(l => sh(l.slice(0, 12)).slice(0, 4), () => [])))).flat());
-  },
   async maybe() {   // «может понравиться»: те, кто похож сразу на нескольких выбранных
     const c = this.chosen().slice(-6), n = new Map(); for (const l of await Promise.all(c.map(a => this.like(a).catch(() => [])))) l.slice(0, 15).forEach((x, i) => { if (!this.has(x)) n.set(x, (n.get(x) || 0) + 1 + (15 - i) / 30); });
     return [...n].sort((a, b) => b[1] - a[1]).slice(0, 14).map(x => x[0]);
